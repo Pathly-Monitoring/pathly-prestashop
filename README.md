@@ -2,7 +2,7 @@
 
 Know before your customers when your checkout breaks.
 
-[Pathly](https://pathlyhq.com) watches the path. **Ping** if it's up. **Flow** if a user can walk it. **Chain** if the services behind it hold.
+[Pathly](https://pathlyhq.com?utm_source=github&utm_campaign=pathly-prestashop) watches the path. **Ping** if it's up. **Flow** if a user can walk it. **Chain** if the services behind it hold.
 
 This module connects a PrestaShop shop to Pathly:
 

@@ -2,7 +2,7 @@
 
 Sachez avant vos clients quand votre tunnel de commande casse.
 
-[Pathly](https://pathlyhq.com) watches the path. **Ping** if it's up. **Flow** if a user can walk it. **Chain** if the services behind it hold.
+[Pathly](https://pathlyhq.com?utm_source=github&utm_campaign=pathly-prestashop) watches the path. **Ping** if it's up. **Flow** if a user can walk it. **Chain** if the services behind it hold.
 
 Ce module relie une boutique PrestaShop à Pathly :
 
