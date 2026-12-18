@@ -8,7 +8,7 @@ Tout ce qu'il faut pour publier le module `pathly`. Rien n'a été soumis, aucun
 |---|---|
 | `fiche-fr.md` | Fiche en français : nom, résumé court, description, FAQ, journal des changements |
 | `listing-en.md` | La même fiche en anglais |
-| `screenshots/*-fr.png`, `screenshots/*-en.png` | Captures 1440 × 900 faites sur PrestaShop 8.2 en Docker, back-office en français puis en anglais : 1 connexion, 2 propositions de Lumi, 3 réglages, 4 encart du tableau de bord, 5 badge en pied de page |
+| `screenshots/*-fr.png`, `screenshots/*-en.png` | Captures 1440 × 900 faites sur PrestaShop 8.2 en Docker pour la 1.0.0. **À refaire pour la V7** : elles montrent encore l'ancien nom, les anciens textes et l'ancien encart du tableau de bord |
 | `assets/icon.svg`, `assets/icon-{57,128,200,512}.png` | Icône (le `logo.png` du module est l'icône en 200 × 200) |
 | `assets/banner-{fr,en}-1280x400.png` | Bannière |
 | Archive | Construite par la CI (`build/pathly.zip`) et jointe à chaque release GitHub |
