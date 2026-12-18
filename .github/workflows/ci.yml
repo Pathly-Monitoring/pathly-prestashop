@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   lint:
-    name: Style PrestaShop et traductions
+    name: Style PrestaShop, PHPStan et traductions
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +27,8 @@ jobs:
       - run: composer install --no-interaction --no-progress --working-dir=tools/cs
       - name: php-cs-fixer (règles de PrestaShop)
         run: PHP_CS_FIXER_IGNORE_ENV=1 tools/cs/vendor/bin/php-cs-fixer fix --dry-run --diff
+      - name: PHPStan niveau 8
+        run: tools/cs/vendor/bin/phpstan analyse -c phpstan.neon.dist --no-progress --memory-limit=1G
       - name: Traductions FR, ES, DE complètes et à jour
         run: php tools/translations.php --check
 
