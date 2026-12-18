@@ -96,9 +96,34 @@ class PhpEncryption
     }
 }
 
+class StubTheme
+{
+    private $name;
+    private $version;
+
+    public function __construct($name, $version)
+    {
+        $this->name = $name;
+        $this->version = $version;
+    }
+
+    public function getName()
+    {
+        return $this->name;
+    }
+
+    public function get($key)
+    {
+        return $key === 'version' ? $this->version : null;
+    }
+}
+
 class StubShop
 {
     public $url = 'https://shop.example/';
+
+    /** @var StubTheme|null */
+    public $theme;
 
     public function getBaseURL($ssl = false)
     {

@@ -192,6 +192,55 @@ class Client
     }
 
     /**
+     * Asks for the token of the ownership proof of the shop (meta tag in the <head>).
+     *
+     * @param string $url
+     *
+     * @return array<string, mixed> {metaName, token, verified}
+     */
+    public function ownershipToken($url)
+    {
+        return $this->request('POST', '/v1/ownership/token', ['url' => $url]);
+    }
+
+    /**
+     * Asks Pathly to read the meta tag on the shop now.
+     *
+     * @param string $url
+     *
+     * @return array<string, mixed> {verified}
+     */
+    public function checkOwnership($url)
+    {
+        return $this->request('POST', '/v1/ownership/check', ['url' => $url]);
+    }
+
+    /**
+     * "I updated my shop": Pathly replays the tests of the site.
+     *
+     * @param array<string, mixed> $input url, source, trigger, detail, platformVersion, moduleVersion
+     * @param string $idempotencyKey
+     *
+     * @return array<string, mixed> {id, runs}
+     */
+    public function deploySignal(array $input, $idempotencyKey)
+    {
+        return $this->request('POST', '/v1/deploy-signal', $input, ['Idempotency-Key' => $idempotencyKey]);
+    }
+
+    /**
+     * Summary of the site for the dashboard: status, problems, tests passed, proposals.
+     *
+     * @param string $url
+     *
+     * @return array<string, mixed>
+     */
+    public function overview($url)
+    {
+        return $this->request('GET', '/v1/overview?' . http_build_query(['url' => $url]));
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function listStatusPages()
@@ -249,7 +298,7 @@ class Client
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<mixed> $data a list, or an object holding the list under $key
      * @param string $key
      *
      * @return array<int, array<string, mixed>>

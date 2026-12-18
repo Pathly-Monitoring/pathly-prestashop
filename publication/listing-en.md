@@ -2,47 +2,48 @@
 
 ## Name
 
-Pathly - checkout monitoring
+Pathly, the AI testing agent
 
 ## Short summary (under 200 characters)
 
-Know before your customers when your checkout breaks. Ping checks that the shop answers, Flow walks the checkout up to the payment page, after every update.
+Pathly tests your shop like a customer: the site answers, the cart and the checkout work. After each update it runs the tests again. You know before your customers.
 
 ## Description
 
 ### The problem
 
-The server answers, the home page loads, and yet nobody can order: an updated module broke the "Order" button, the cart stays empty, the payment page is blank. A plain uptime check does not see it. You learn it from a customer, or from falling sales.
+The server answers, the home page loads, and yet nobody can order: an updated module broke the "Order" button, the cart stays empty, the payment page is blank. You learn it from a customer, or from falling sales.
 
-### What the module does
+### What Pathly does
 
-Pathly watches the path. Ping if it's up. Flow if a user can walk it. Chain if the services behind it hold.
+Pathly, the AI testing agent, visits your shop like a customer and tells you as soon as something breaks.
 
-- **Ping**: once connected, Pathly checks every 5 minutes that your shop answers. A Ping already created for the shop is attached, never duplicated.
-- **Flow prepared by Lumi**: Lumi, the Pathly assistant, recognises PrestaShop and prepares the Flow of your checkout: add a product to the cart, then go up to the payment page. Each proposed Flow is replayed before it is shown to you. You validate it in one click.
-- **Replay after an update**: when PrestaShop or a module is updated, Pathly replays the Flow at once. Within minutes you know whether the update broke the checkout.
-- **Dashboard widget**: status of the Ping and the Flow, date and screenshot of the last failure, plan and quotas, link to Pathly.
+- **Your shop answers**: once connected, Pathly checks every 5 minutes that your shop is online.
+- **Your cart and checkout work**: Pathly recognises PrestaShop and prepares the test of your cart: add a product, then go up to the payment page. You choose the test before it is saved.
+- **After each update**: when you install or update a module, the theme or PrestaShop, Pathly runs your tests again by itself. An "I just updated my shop" button does the same by hand.
+- **A widget read in 2 seconds** on the PrestaShop dashboard: "All is well" or "1 problem on your cart", the number of tests passed, and what Pathly suggests to test next.
+- **Proof of ownership in one click**: when you connect your account, the shop is recognised as yours. Nothing to copy, nothing to paste.
 - **Availability badge** in the footer, linked to your public status page. Off by default.
 
-### Lumi does nothing behind your back
+### Pathly does nothing behind your back
 
-It never pays, never sends a form and only types test values. You validate each Flow before it is saved.
+It never pays, never sends a form and only types test values.
 
 ### Data and security
 
 - Nothing is sent to Pathly before you connect the module.
-- Then only the address of the shop and the versions of PrestaShop and of the module are sent. No customer data, no order.
+- Then only the address of the shop, the versions of PrestaShop and of the module, and the name of a module or theme you update are sent. No customer data, no order.
 - The API key is encrypted in the shop and never displayed again.
 - We apply the GDPR. App, API, workers and screenshots: GCP europe-west1. DPA available.
 - Screens reserved to administrators.
 
 ### Good to know
 
-Each run of the Flow creates a test cart on the shop. It can trigger your abandoned-cart reminders.
+Each run of the cart test creates a test cart on the shop. It can trigger your abandoned-cart reminders.
 
 ### Price
 
-The module is free. It connects to a Pathly account: the Solo plan is free, without a credit card. Paid plans give more Ping and Flow and shorter intervals (prices on pathlyhq.com).
+The module connects to a Pathly account: 7, 19 or 49 € excl. VAT per month and per test scenario. 14-day free trial.
 
 ### Compatibility
 
@@ -51,34 +52,43 @@ PrestaShop 1.7.7 to 9, PHP 7.2 or later. Multistore: the module watches the shop
 ## FAQ
 
 **Do I need a Pathly account?**
-Yes. The module offers to create a free account, without a credit card, then you paste an API key.
+Yes. The module offers to try it free for 14 days, then you paste an API key.
 
 **Which API key should I create?**
-In Pathly, Settings then API keys. Preferably a key limited to one Space, with the scopes `org:read scenarios:read scenarios:write runs:read runs:trigger assistant:run assistant:save status:read status:write`.
+In Pathly, Settings then API keys, with the permissions listed on the settings page of the module.
 
-**Does the Flow place real orders?**
+**Does the cart test place real orders?**
 No. It stops before payment and only types test values. It does create a test cart at each run.
 
 **What happens after a module update?**
-PrestaShop 9 and 8 tell the module through their update hooks, and the module also compares the installed versions. Pathly then replays the Flow. Two replays are at least 10 minutes apart.
+The module tells Pathly, which runs your tests again at once. Two runs are at least 10 minutes apart.
+
+**How does Pathly know the shop is mine?**
+When you connect, the module adds a small tag, invisible to visitors, in the pages. Pathly reads it and confirms the shop is yours.
 
 **Do my customers see anything?**
 Only if you turn the badge on: a small image in the footer, loaded from pathlyhq.com, that links to your status page.
 
 **What if I uninstall the module?**
-Its settings are deleted from the shop. Your Ping and Flow stay in your Pathly account, where you can delete them.
+Its settings and the verification tag are deleted from the shop. Your tests stay in your Pathly account, where you can delete them.
 
-**Does Lumi recognise every shop?**
-It recognises PrestaShop. If your theme is heavily customised and Lumi does not find the checkout, you can record the Flow yourself in Pathly, without code.
+**Does Pathly recognise every shop?**
+It recognises PrestaShop. If your theme is heavily customised and Pathly does not find the cart, you can record the test yourself in Pathly, without code.
 
 ## Changelog
 
+### V7 (coming)
+
+- New name: Pathly, the AI testing agent. Plain-language texts.
+- Proof of ownership of the shop in one click, when you connect.
+- Dashboard widget: "All is well" or the problem in plain words, tests passed, proposals.
+- Tests run again after the install or update of a module, of the theme or of PrestaShop, and an "I just updated my shop" button.
+
 ### 1.0.0
 
-- Connection with an API key, link to create a free account.
-- Ping of the shop created or attached automatically.
-- Checkout Flow prepared by Lumi, validated in one click.
-- Flow replayed after an update of PrestaShop or of a module.
-- Dashboard widget: status, last failure with screenshot, plan and quotas.
-- Availability badge, off by default.
+- Connection with an API key.
+- Check of the shop every 5 minutes, created or reused automatically.
+- Cart test prepared by Pathly, validated in one click.
+- Tests run again after an update of PrestaShop or of a module.
+- Dashboard widget, availability badge off by default.
 - French, English, Spanish and German translations.

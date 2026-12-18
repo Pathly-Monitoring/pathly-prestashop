@@ -27,10 +27,16 @@ if (!defined('_PS_VERSION_')) {
 
 /**
  * Data of the dashboard widget, kept 5 minutes to spare the API.
+ *
+ * The summary reads in 2 seconds: "All is well" or "1 problem on your cart",
+ * the number of tests passed and the proposals of Pathly.
  */
 class DashboardService
 {
     public const CACHE_SEC = 300;
+
+    /** Parts of the shop a problem can be on, as named in the widget. */
+    public const AREAS = ['site', 'cart', 'checkout', 'payment', 'login', 'contact', 'other'];
 
     /** @var Client */
     private $client;
@@ -38,10 +44,19 @@ class DashboardService
     /** @var Settings */
     private $settings;
 
-    public function __construct(Client $client, Settings $settings)
+    /** @var string */
+    private $shopUrl;
+
+    /**
+     * @param Client $client
+     * @param Settings $settings
+     * @param string $shopUrl
+     */
+    public function __construct(Client $client, Settings $settings, $shopUrl = '')
     {
         $this->client = $client;
         $this->settings = $settings;
+        $this->shopUrl = (string) $shopUrl;
     }
 
     /**
@@ -90,6 +105,7 @@ class DashboardService
             'ping' => null,
             'flow' => null,
             'lastFailure' => null,
+            'summary' => null,
         ];
         try {
             $data['account'] = self::account($this->client->account());
@@ -99,6 +115,7 @@ class DashboardService
             if ($watched !== null) {
                 $data['lastFailure'] = $this->lastFailure($watched['id']);
             }
+            $data['summary'] = $this->summary($data['ping'], $data['flow']);
         } catch (ApiException $e) {
             $data['keyRejected'] = $e->isAuthError();
             $data['unreachable'] = !$e->isAuthError();
@@ -160,6 +177,71 @@ class DashboardService
             'status' => isset($scenario['lastStatus']) ? (string) $scenario['lastStatus'] : 'pending',
             'url' => Links::scenario($id),
         ];
+    }
+
+    /**
+     * GET /v1/overview, or the statuses of the Ping and the Flow when the API
+     * does not have it yet.
+     *
+     * @param array<string, mixed>|null $ping
+     * @param array<string, mixed>|null $flow
+     *
+     * @return array<string, mixed> {problems: list of {area, title}, testsPassed: int|null, proposals: list of {title, url}}
+     */
+    private function summary($ping, $flow)
+    {
+        try {
+            $raw = $this->client->overview($this->shopUrl);
+        } catch (ApiException $e) {
+            if ($e->getStatus() !== 404) {
+                throw $e;
+            }
+            $problems = [];
+            foreach (['site' => $ping, 'cart' => $flow] as $area => $scenario) {
+                if ($scenario !== null && in_array($scenario['status'], ['fail', 'error'], true)) {
+                    $problems[] = ['area' => $area, 'title' => ''];
+                }
+            }
+
+            return ['problems' => $problems, 'testsPassed' => null, 'proposals' => []];
+        }
+        $problems = [];
+        foreach (self::items($raw, 'problems', 5) as $item) {
+            $area = isset($item['area']) ? (string) $item['area'] : 'other';
+            $problems[] = [
+                'area' => in_array($area, self::AREAS, true) ? $area : 'other',
+                'title' => isset($item['title']) ? (string) $item['title'] : '',
+            ];
+        }
+        $proposals = [];
+        foreach (self::items($raw, 'proposals', 3) as $item) {
+            if (!empty($item['title'])) {
+                $proposals[] = [
+                    'title' => (string) $item['title'],
+                    'url' => isset($item['url']) && Links::isPathly($item['url']) ? $item['url'] : Links::SITE,
+                ];
+            }
+        }
+
+        return [
+            'problems' => $problems,
+            'testsPassed' => isset($raw['testsPassed']) ? max(0, (int) $raw['testsPassed']) : null,
+            'proposals' => $proposals,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $raw
+     * @param string $key
+     * @param int $max
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function items(array $raw, $key, $max)
+    {
+        $list = isset($raw[$key]) && is_array($raw[$key]) ? array_values(array_filter($raw[$key], 'is_array')) : [];
+
+        return array_slice($list, 0, $max);
     }
 
     /**

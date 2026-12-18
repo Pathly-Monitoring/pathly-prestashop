@@ -42,6 +42,9 @@ class Settings
     public const LAST_REPLAY_AT = 'PATHLY_LAST_REPLAY_AT';
     public const LAST_REPLAY_REASON = 'PATHLY_LAST_REPLAY_REASON';
     public const DASHBOARD_CACHE = 'PATHLY_DASHBOARD_CACHE';
+    public const VERIFY_TOKEN = 'PATHLY_VERIFY_TOKEN';
+    public const VERIFY_META = 'PATHLY_VERIFY_META';
+    public const VERIFIED = 'PATHLY_VERIFIED';
 
     /** @var Store */
     private $store;
@@ -64,7 +67,7 @@ class Settings
             self::API_KEY, self::KEY_HINT, self::ORG_NAME, self::PING_ID, self::FLOW_ID, self::TRIAL_ID,
             self::BADGE_ENABLED, self::BADGE_URL, self::STATUS_URL, self::STATUS_PAGE_ID,
             self::STATUS_PAGE_OWNED, self::SNAPSHOT, self::SNAPSHOT_CHECKED_AT, self::LAST_REPLAY_AT,
-            self::LAST_REPLAY_REASON, self::DASHBOARD_CACHE,
+            self::LAST_REPLAY_REASON, self::DASHBOARD_CACHE, self::VERIFY_TOKEN, self::VERIFY_META, self::VERIFIED,
         ];
     }
 

@@ -31,18 +31,23 @@ use PrestaShop\Module\Pathly\Service\BadgeService;
 use PrestaShop\Module\Pathly\Service\DashboardService;
 use PrestaShop\Module\Pathly\Service\FlowService;
 use PrestaShop\Module\Pathly\Service\Links;
+use PrestaShop\Module\Pathly\Service\OwnershipService;
 use PrestaShop\Module\Pathly\Service\PingService;
 use PrestaShop\Module\Pathly\Service\ReplayService;
 
 class Pathly extends Module
 {
     /**
-     * actionModuleUpgradeAfter exists from PrestaShop 9, actionBeforeUpgradeModule
-     * from PrestaShop 8. On 1.7 the comparison of versions does the work alone.
+     * actionModuleInstallAfter exists from PrestaShop 1.7, actionModuleUpgradeAfter
+     * from PrestaShop 9, actionBeforeUpgradeModule from PrestaShop 8. Updates
+     * without a hook (theme, PrestaShop itself, upgrade on 1.7) are found by the
+     * comparison of versions.
      */
     public const HOOKS = [
         'dashboardZoneOne',
         'displayBackOfficeHeader',
+        'displayHeader',
+        'actionModuleInstallAfter',
         'actionModuleUpgradeAfter',
         'actionBeforeUpgradeModule',
         'displayFooter',
@@ -63,9 +68,9 @@ class Pathly extends Module
 
         parent::__construct();
 
-        $this->displayName = $this->l('Pathly - checkout monitoring');
-        $this->description = $this->l('Ping checks that your shop answers. Flow walks your checkout in a real browser, up to the payment page, and replays it after every update.');
-        $this->confirmUninstall = $this->l('The module settings will be deleted. Your Ping and Flow stay in your Pathly account.');
+        $this->displayName = $this->l('Pathly, the AI testing agent');
+        $this->description = $this->l('Pathly tests your shop like a customer would: the site answers, the cart and the checkout work up to the payment page. Again after each update. You know before your customers.');
+        $this->confirmUninstall = $this->l('The module settings will be deleted. Your tests stay in your Pathly account.');
     }
 
     /**
@@ -128,7 +133,7 @@ class Pathly extends Module
                 case 'validate':
                     $this->flowService()->validate((int) Tools::getValue('pathly_index'));
 
-                    return $this->displayConfirmation($this->l('Your Flow is saved. Pathly runs it now, then on its schedule.'));
+                    return $this->displayConfirmation($this->l('Your checkout test is saved. Pathly runs it now, then regularly.'));
                 case 'cancel_trial':
                     $this->flowService()->cancel();
 
@@ -141,10 +146,10 @@ class Pathly extends Module
                     (new BadgeService($this->client(), $this->settings()))->disable();
 
                     return $this->displayConfirmation($this->l('The badge is hidden.'));
-                case 'replay':
-                    return $this->replayService()->replay($this->l('manual'), $this->now())
-                        ? $this->displayConfirmation($this->l('Pathly is running your Flow now.'))
-                        : $this->displayWarning($this->l('Nothing to run yet, or a run was already started less than 10 minutes ago.'));
+                case 'deploy_signal':
+                    return $this->replayService()->replay($this->l('update announced by hand'), $this->now(), 'manual')
+                        ? $this->displayConfirmation($this->l('Thank you. Pathly replays your tests now.'))
+                        : $this->displayWarning($this->l('Pathly already replayed your tests less than 10 minutes ago, or cannot be reached. Try again in a few minutes.'));
             }
         } catch (ApiException $e) {
             return $this->displayError($this->apiMessage($e));
@@ -169,16 +174,39 @@ class Pathly extends Module
         $settings->set(Settings::ORG_NAME, isset($account['organization']['name']) ? (string) $account['organization']['name'] : '');
         $settings->set(Settings::DASHBOARD_CACHE, null);
         $this->replayService()->baseline(_PS_VERSION_, $this->moduleVersions(), $this->now());
-        $output = $this->displayConfirmation($this->l('Your shop is connected to Pathly.'));
+        $output = $this->displayConfirmation($this->l('Your shop is connected to Pathly.')) . $this->proveOwnership();
         try {
             $ping = (new PingService($this->client(), $settings))->ensure($this->shopUrl(), $this->now());
         } catch (ApiException $e) {
-            return $output . $this->displayWarning($this->l('The Ping of the shop could not be created:') . ' ' . $this->apiMessage($e));
+            return $output . $this->displayWarning($this->l('The availability check of your shop could not be created:') . ' ' . $this->apiMessage($e));
         }
 
         return $output . $this->displayConfirmation($ping['created']
-            ? $this->l('A Ping now checks your shop every 5 minutes.')
-            : $this->l('The existing Ping of your shop is attached.'));
+            ? $this->l('Pathly now checks every 5 minutes that your shop answers.')
+            : $this->l('Pathly already checked that your shop answers: the module uses this check.'));
+    }
+
+    /**
+     * Proof of ownership in one click, right after the connection: the tag is
+     * added to the <head> of the shop (hook displayHeader), then Pathly reads it.
+     *
+     * @return string
+     */
+    private function proveOwnership()
+    {
+        try {
+            $result = (new OwnershipService($this->client(), $this->settings()))->prove($this->shopUrl());
+        } catch (ApiException $e) {
+            return $this->displayWarning($this->l('Pathly could not yet confirm that this shop is yours:') . ' ' . $this->apiMessage($e));
+        }
+        if ($result === 'verified') {
+            return $this->displayConfirmation($this->l('Pathly confirmed that this shop is yours.'));
+        }
+        if ($result === 'pending') {
+            return $this->displayConfirmation($this->l('A verification tag is now in your shop. Pathly confirms that the shop is yours within a few minutes.'));
+        }
+
+        return $this->displayWarning($this->l('Pathly could not yet confirm that this shop is yours. Connect the key again in a few minutes.'));
     }
 
     /**
@@ -194,14 +222,14 @@ class Pathly extends Module
             return '';
         }
         $reasons = [
-            'quota' => $this->l('You have used all of today\'s Lumi trials. Try again tomorrow, or choose a larger plan.'),
+            'quota' => $this->l('You have used all of today\'s automatic preparations. Try again tomorrow, or choose a larger plan.'),
             'unreachable' => $this->l('Pathly cannot reach your shop from the internet. Check that it is online and not in maintenance mode.'),
             'url_blocked' => $this->l('This address cannot be checked from the internet (local or private address).'),
         ];
 
         return $this->displayWarning(isset($reasons[$result['reason']])
             ? $reasons[$result['reason']]
-            : $this->l('Lumi is paused for now. You can record your Flow in Pathly.'));
+            : $this->l('Automatic preparation is paused for now. You can record your test in Pathly.'));
     }
 
     /**
@@ -216,9 +244,9 @@ class Pathly extends Module
         }
         $messages = [
             'network' => $this->l('Pathly cannot be reached from your server. Try again in a few minutes.'),
-            'assistant_busy' => $this->l('Lumi is very busy. Try again in a minute.'),
-            'assistant_quota' => $this->l('You have used all of today\'s Lumi trials. Try again tomorrow, or choose a larger plan.'),
-            'assistant_off' => $this->l('Lumi is paused for now. You can record your Flow in Pathly.'),
+            'assistant_busy' => $this->l('Pathly is very busy. Try again in a minute.'),
+            'assistant_quota' => $this->l('You have used all of today\'s automatic preparations. Try again tomorrow, or choose a larger plan.'),
+            'assistant_off' => $this->l('Automatic preparation is paused for now. You can record your test in Pathly.'),
             'url_blocked' => $this->l('This address cannot be checked from the internet (local or private address).'),
             'PLAN_LIMIT' => $this->l('Your Pathly plan has reached its limit. Change plan in Pathly to add more.'),
         ];
@@ -227,7 +255,7 @@ class Pathly extends Module
             return $messages[$code];
         }
         if ($e->getStatus() === 403) {
-            return $this->l('This API key lacks a permission. Create a key with the scopes listed in the documentation.');
+            return $this->l('This API key lacks a permission. Create a new key with the permissions listed on the settings page of the module.');
         }
 
         return $this->l('Pathly answered with an error:') . ' ' . $e->getMessage();
@@ -265,6 +293,8 @@ class Pathly extends Module
                 'lumi' => $lumi,
                 'lumiError' => $lumiError,
                 'badgeEnabled' => $settings->flag(Settings::BADGE_ENABLED),
+                'verified' => $settings->flag(Settings::VERIFIED),
+                'verifyPending' => !$settings->flag(Settings::VERIFIED) && $settings->get(Settings::VERIFY_TOKEN) !== null,
                 'jsUrl' => $this->_path . 'views/js/configure.js?v=' . $this->version,
             ],
         ]);
@@ -284,7 +314,10 @@ class Pathly extends Module
         if (!$this->isAdmin()) {
             return '';
         }
-        $data = (new DashboardService($this->client(), $this->settings()))->build($this->now());
+        $data = (new DashboardService($this->client(), $this->settings(), $this->shopUrl()))->build($this->now());
+        if (!empty($data['summary'])) {
+            $data['summary'] = $this->describe($data['summary']);
+        }
         if (!empty($data['lastFailure']['at'])) {
             $data['lastFailure']['at'] = $this->formatDate(strtotime((string) $data['lastFailure']['at']));
         }
@@ -293,11 +326,47 @@ class Pathly extends Module
         }
         $this->context->smarty->assign([
             'pathly' => $data,
+            'pathly_token' => $this->formToken(),
             'pathly_settings_url' => $this->settingsLink(),
             'pathly_signup_url' => Links::signup((string) $this->context->language->iso_code),
         ]);
 
         return $this->display(__FILE__, 'views/templates/hook/dashboard.tpl');
+    }
+
+    /**
+     * The sentences of the widget, in the language of the employee.
+     *
+     * @param array<string, mixed> $summary problems, testsPassed, proposals
+     *
+     * @return array<string, mixed> the same, with headline, ok and passed
+     */
+    private function describe(array $summary)
+    {
+        $areas = [
+            'site' => $this->l('on your shop'),
+            'cart' => $this->l('on your cart'),
+            'checkout' => $this->l('on your checkout'),
+            'payment' => $this->l('on the payment page'),
+            'login' => $this->l('on the customer login'),
+            'contact' => $this->l('on the contact form'),
+            'other' => $this->l('on your shop'),
+        ];
+        $count = count($summary['problems']);
+        if ($count === 0) {
+            $summary['headline'] = $this->l('All is well');
+        } elseif ($count === 1) {
+            $summary['headline'] = sprintf($this->l('1 problem %s'), $areas[$summary['problems'][0]['area']]);
+        } else {
+            $summary['headline'] = sprintf($this->l('%d problems on your shop'), $count);
+        }
+        $summary['ok'] = $count === 0;
+        $passed = $summary['testsPassed'];
+        $summary['passed'] = $passed === null ? '' : ($passed === 1
+            ? $this->l('1 test passed in the last 7 days')
+            : sprintf($this->l('%d tests passed in the last 7 days'), $passed));
+
+        return $summary;
     }
 
     /**
@@ -334,7 +403,29 @@ class Pathly extends Module
         $replay = $this->replayService();
         $now = $this->now();
         $this->safely(function () use ($replay, $name, $old, $new, $now) {
-            $replay->replay($name . ' ' . $old . ' → ' . $new, $now);
+            $replay->replay($name . ' ' . $old . ' → ' . $new, $now, 'module_upgrade');
+        });
+        $this->checkVersions(true);
+    }
+
+    /**
+     * PrestaShop 1.7, 8 and 9: called once a module is installed.
+     *
+     * @param array<string, mixed> $params object: the installed module
+     *
+     * @return void
+     */
+    public function hookActionModuleInstallAfter($params)
+    {
+        $module = isset($params['object']) && is_object($params['object']) ? $params['object'] : null;
+        if ($module === null || !isset($module->name) || $module->name === $this->name) {
+            return;
+        }
+        $reason = $module->name . (isset($module->version) ? ' ' . $module->version : '');
+        $replay = $this->replayService();
+        $now = $this->now();
+        $this->safely(function () use ($replay, $reason, $now) {
+            $replay->replay((string) $reason, $now, 'module_install');
         });
         $this->checkVersions(true);
     }
@@ -394,7 +485,19 @@ class Pathly extends Module
         }
     }
 
-    // --- Front office: badge -------------------------------------------------------
+    // --- Front office ---------------------------------------------------------------
+
+    /**
+     * Meta tag of the proof of ownership, in the <head> of every page. No call to Pathly here.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return string
+     */
+    public function hookDisplayHeader($params)
+    {
+        return OwnershipService::metaTag($this->settings());
+    }
 
     /**
      * Off by default. No call to Pathly here: both links were stored when the badge was turned on.
@@ -429,7 +532,13 @@ class Pathly extends Module
      */
     public function moduleVersions()
     {
-        return InstalledModules::versions();
+        $versions = InstalledModules::versions();
+        $theme = isset($this->context->shop->theme) ? $this->context->shop->theme : null;
+        if (is_object($theme) && method_exists($theme, 'getName') && method_exists($theme, 'get')) {
+            $versions[ReplayService::THEME_PREFIX . $theme->getName()] = (string) $theme->get('version');
+        }
+
+        return $versions;
     }
 
     /**
@@ -475,7 +584,11 @@ class Pathly extends Module
      */
     private function replayService()
     {
-        return new ReplayService($this->client(), $this->settings());
+        return new ReplayService($this->client(), $this->settings(), [
+            'url' => $this->shopUrl(),
+            'platformVersion' => _PS_VERSION_,
+            'moduleVersion' => (string) $this->version,
+        ]);
     }
 
     /**

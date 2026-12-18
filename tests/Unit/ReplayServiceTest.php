@@ -19,9 +19,10 @@ class ReplayServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->replay = new ReplayService($this->client, $this->settings);
-        $this->api->on('POST', '/v1/scenarios/flow-1/run', 200, ['ok' => true]);
-        $this->api->on('POST', '/v1/scenarios/ping-1/run', 200, ['ok' => true]);
+        $this->replay = new ReplayService($this->client, $this->settings, [
+            'url' => 'https://shop.example/', 'platformVersion' => '8.2.0', 'moduleVersion' => '1.1.0',
+        ]);
+        $this->api->on('POST', '/v1/deploy-signal', 202, ['id' => 'ds-1', 'runs' => 2]);
     }
 
     public function modules()
@@ -51,7 +52,12 @@ class ReplayServiceTest extends TestCase
         $this->replay->baseline('8.2.0', $this->modules, self::NOW - 1000);
         $this->modules['ps_checkout'] = '1.1.0';
         $this->assertSame('ps_checkout 1.0.0 → 1.1.0', $this->replay->check('8.2.0', [$this, 'modules'], self::NOW));
-        $this->assertSame(['POST /v1/scenarios/flow-1/run'], $this->api->paths());
+        $this->assertSame(['POST /v1/deploy-signal'], $this->api->paths());
+        $this->assertSame([
+            'url' => 'https://shop.example/', 'source' => 'prestashop', 'trigger' => 'module_upgrade',
+            'detail' => 'ps_checkout 1.0.0 → 1.1.0', 'platformVersion' => '8.2.0', 'moduleVersion' => '1.1.0',
+        ], $this->api->calls[0]['body']);
+        $this->assertSame('ps-deploy-' . md5('https://shop.example/|' . intdiv(self::NOW, 600)), $this->api->calls[0]['headers']['Idempotency-Key']);
         $this->assertSame('ps_checkout 1.0.0 → 1.1.0', $this->settings->get(Settings::LAST_REPLAY_REASON));
         $this->assertSame((string) self::NOW, $this->settings->get(Settings::LAST_REPLAY_AT));
 
@@ -88,18 +94,48 @@ class ReplayServiceTest extends TestCase
         ));
     }
 
-    public function testReplayFallsBackToThePing()
+    public function testThemeUpdates()
     {
-        $this->assertFalse($this->replay->replay('x', self::NOW));
-        $this->settings->set(Settings::PING_ID, 'ping-1');
-        $this->assertTrue($this->replay->replay('x', self::NOW));
-        $this->assertSame(['POST /v1/scenarios/ping-1/run'], $this->api->paths());
+        $before = ['core' => '8', 'modules' => ['a' => '1', 'theme:classic' => '2.0.0']];
+        $this->assertSame('Theme classic 2.0.0 → 2.1.0', ReplayService::difference($before, ['core' => '8', 'modules' => ['a' => '1', 'theme:classic' => '2.1.0']]));
+        $this->assertSame('Theme other 1.0', ReplayService::difference($before, ['core' => '8', 'modules' => ['a' => '1', 'theme:other' => '1.0']]));
+        $this->assertSame('Theme classic ×', ReplayService::difference($before, ['core' => '8', 'modules' => ['a' => '1']]));
+        // Snapshot of version 1.0.0, without theme: the first theme seen is not an update.
+        $this->assertNull(ReplayService::difference(['core' => '8', 'modules' => ['a' => '1']], ['core' => '8', 'modules' => ['a' => '1', 'theme:classic' => '2.0.0']]));
+        $this->assertSame('theme_update', ReplayService::triggerOf('Theme classic 2.0.0 → 2.1.0'));
+        $this->assertSame('core_update', ReplayService::triggerOf('PrestaShop 8.1.0 → 8.2.0'));
+        $this->assertSame('module_upgrade', ReplayService::triggerOf('ps_checkout 1 → 2'));
+
+        $this->connect();
+        $this->replay->baseline('8.2.0', ['theme:classic' => '2.0.0'], self::NOW - 1000);
+        $theme = function () {
+            return ['theme:classic' => '2.0.1'];
+        };
+        $this->assertSame('Theme classic 2.0.0 → 2.0.1', $this->replay->check('8.2.0', $theme, self::NOW));
+        $this->assertSame('theme_update', $this->api->calls[0]['body']['trigger']);
     }
 
-    public function testAnApiErrorDoesNotRecordTheReplay()
+    public function testNoSignalBeforeConfiguration()
     {
-        $this->settings->set(Settings::FLOW_ID, 'gone');
-        $this->api->on('POST', '/v1/scenarios/gone/run', 404, ['error' => 'Scénario introuvable']);
+        $this->assertFalse($this->replay->replay('x', self::NOW, 'manual'));
+        $this->connect();
+        $this->assertTrue($this->replay->replay('x', self::NOW, 'manual'));
+        $this->assertSame(['POST /v1/deploy-signal'], $this->api->paths());
+    }
+
+    public function testWithoutShopDetails()
+    {
+        $this->connect();
+        $replay = new ReplayService($this->client, $this->settings);
+        $this->assertTrue($replay->replay('x', self::NOW));
+        $this->assertSame('', $this->api->calls[0]['body']['url']);
+        $this->assertSame('module_upgrade', $this->api->calls[0]['body']['trigger']);
+    }
+
+    public function testAnApiErrorDoesNotRecordTheSignal()
+    {
+        $this->connect();
+        $this->api->set('POST', '/v1/deploy-signal', 503, ['error' => 'busy']);
         $this->assertFalse($this->replay->replay('x', self::NOW));
         $this->assertNull($this->settings->get(Settings::LAST_REPLAY_AT));
     }

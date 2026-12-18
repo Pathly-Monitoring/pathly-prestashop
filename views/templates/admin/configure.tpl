@@ -20,18 +20,24 @@
         {l s='Connected to' mod='pathly'} <strong>{$pathly.organization|escape:'htmlall':'UTF-8'}</strong>.
         {l s='API key ending with' mod='pathly'} <code>…{$pathly.keyHint|escape:'htmlall':'UTF-8'}</code>
       </p>
+      {if $pathly.verified}
+        <p class="text-success">{l s='Pathly confirmed that this shop is yours.' mod='pathly'}</p>
+      {elseif $pathly.verifyPending}
+        <p class="help-block">{l s='A verification tag is in your shop. Pathly confirms that the shop is yours within a few minutes.' mod='pathly'}</p>
+      {/if}
       <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
         <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
         <input type="hidden" name="pathly_action" value="disconnect">
         <button type="submit" name="submitPathly" class="btn btn-default">{l s='Delete the key from this shop' mod='pathly'}</button>
       </form>
     {else}
-      <p>{l s='Pathly checks that your shop answers (Ping) and that a visitor can walk the checkout up to the payment page (Flow).' mod='pathly'}</p>
+      <p>{l s='Pathly, the AI testing agent, tests your shop like a customer would: the site answers, the cart and the checkout work up to the payment page. Again after each update.' mod='pathly'}</p>
+      <p>{l s='7, 19 or 49 € excl. VAT per month and per test. Free for 14 days.' mod='pathly'}</p>
       <p>
-        <a class="btn btn-primary" href="{$pathly.signupUrl|escape:'htmlall':'UTF-8'}" target="_blank" rel="noopener">{l s='Create a free account' mod='pathly'}</a>
+        <a class="btn btn-primary" href="{$pathly.signupUrl|escape:'htmlall':'UTF-8'}" target="_blank" rel="noopener">{l s='Try free for 14 days' mod='pathly'}</a>
       </p>
-      <p class="help-block">{l s='Then create an API key in Pathly, under Settings then API keys. Prefer a key limited to one Space, with these scopes:' mod='pathly'}
-        <code>org:read scenarios:read scenarios:write runs:read runs:trigger assistant:run assistant:save status:read status:write</code>
+      <p class="help-block">{l s='Then create an API key in Pathly, under Settings then API keys, and paste it below. Tick these permissions:' mod='pathly'}
+        <code>org:read scenarios:read scenarios:write runs:read runs:trigger assistant:run assistant:save status:read status:write sites:verify deploys:write</code>
       </p>
       <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}" class="form-inline" autocomplete="off">
         <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
@@ -40,50 +46,46 @@
         <input type="password" id="pathly_api_key" name="pathly_api_key" class="form-control" placeholder="sp_…" autocomplete="off" required>
         <button type="submit" name="submitPathly" class="btn btn-primary">{l s='Connect' mod='pathly'}</button>
       </form>
-      <p class="help-block">{l s='Nothing is sent to Pathly before you connect. Then only the address of the shop and the versions of PrestaShop and of this module are sent. No customer data, no order.' mod='pathly'}</p>
+      <p class="help-block">{l s='Nothing is sent to Pathly before you connect. Then only the address of the shop, the versions of PrestaShop and of this module, and the name of a module or theme you update are sent. No customer data, no order.' mod='pathly'}</p>
+      <p class="help-block">{l s='When you connect, the module adds a small verification tag in your shop pages, invisible to visitors: it proves to Pathly that the shop is yours.' mod='pathly'}</p>
     {/if}
   </div>
 
   {if $pathly.configured}
     <div class="panel">
-      <div class="panel-heading"><i class="icon-signal"></i> Ping</div>
+      <div class="panel-heading"><i class="icon-signal"></i> {l s='Your shop answers' mod='pathly'}</div>
       {if $pathly.pingUrl}
-        <p>{l s='Your shop is checked every 5 minutes:' mod='pathly'} <code>{$pathly.shopUrl|escape:'htmlall':'UTF-8'}</code></p>
-        <a href="{$pathly.pingUrl|escape:'htmlall':'UTF-8'}" target="_blank" rel="noopener">{l s='Open the Ping in Pathly' mod='pathly'}</a>
+        <p>{l s='Pathly checks every 5 minutes that your shop answers:' mod='pathly'} <code>{$pathly.shopUrl|escape:'htmlall':'UTF-8'}</code></p>
+        <a href="{$pathly.pingUrl|escape:'htmlall':'UTF-8'}" target="_blank" rel="noopener">{l s='See the results in Pathly' mod='pathly'}</a>
       {else}
-        <p>{l s='No Ping yet. Connect the key again to create it.' mod='pathly'}</p>
+        <p>{l s='This check is not set up yet. Connect the key again to create it.' mod='pathly'}</p>
       {/if}
     </div>
 
     <div class="panel">
-      <div class="panel-heading"><i class="icon-shopping-cart"></i> Flow</div>
+      <div class="panel-heading"><i class="icon-shopping-cart"></i> {l s='Your cart and checkout' mod='pathly'}</div>
       {if $pathly.flowUrl}
-        <p>{l s='Your checkout Flow is active. Pathly also replays it after each update of PrestaShop or of a module.' mod='pathly'}</p>
-        <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
-          <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
-          <input type="hidden" name="pathly_action" value="replay">
-          <a href="{$pathly.flowUrl|escape:'htmlall':'UTF-8'}" target="_blank" rel="noopener">{l s='Open the Flow in Pathly' mod='pathly'}</a>
-          <button type="submit" name="submitPathly" class="btn btn-default">{l s='Run it now' mod='pathly'}</button>
-        </form>
+        <p>{l s='The test of your cart is active. Pathly replays it by itself after each update of PrestaShop, of a module or of the theme.' mod='pathly'}</p>
+        <a href="{$pathly.flowUrl|escape:'htmlall':'UTF-8'}" target="_blank" rel="noopener">{l s='See the results in Pathly' mod='pathly'}</a>
       {else}
         {if $pathly.lumiError}
           <div class="alert alert-warning">{$pathly.lumiError|escape:'htmlall':'UTF-8'}</div>
         {/if}
         {if !$pathly.lumi}
-          <p>{l s='Lumi, the Pathly assistant, recognises PrestaShop and prepares the Flow of your checkout: add a product to the cart, then go up to the payment page. It never pays, never sends a form and only types test values. You validate the Flow before it is saved.' mod='pathly'}</p>
-          <p class="help-block">{l s='Each run of the Flow creates a test cart. It can trigger your abandoned-cart reminders.' mod='pathly'}</p>
+          <p>{l s='Pathly recognises PrestaShop and prepares the test of your cart: add a product to the cart, then go up to the payment page. It never pays, never sends a form and only types test values. You choose the test before it is saved.' mod='pathly'}</p>
+          <p class="help-block">{l s='Each test creates a test cart. It can trigger your abandoned-cart reminders.' mod='pathly'}</p>
           <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
             <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
             <input type="hidden" name="pathly_action" value="lumi">
             <div class="checkbox">
               <label><input type="checkbox" name="pathly_confirm_owner" value="1" required> {l s='I manage this shop and allow Pathly to browse it.' mod='pathly'}</label>
             </div>
-            <button type="submit" name="submitPathly" class="btn btn-primary">{l s='Prepare the checkout Flow with Lumi' mod='pathly'}</button>
+            <button type="submit" name="submitPathly" class="btn btn-primary">{l s='Let Pathly prepare the test of your cart' mod='pathly'}</button>
           </form>
         {elseif $pathly.lumi.state == 'running'}
-          <p class="pathly-running" data-pathly-refresh="10" data-pathly-url="{$pathly.action|escape:'htmlall':'UTF-8'}">{l s='Lumi is exploring your shop and replays each Flow before showing it. This takes about two minutes. This page refreshes by itself.' mod='pathly'}</p>
+          <p class="pathly-running" data-pathly-refresh="10" data-pathly-url="{$pathly.action|escape:'htmlall':'UTF-8'}">{l s='Pathly is visiting your shop and tries each test before showing it. This takes about two minutes. This page refreshes by itself.' mod='pathly'}</p>
         {elseif $pathly.lumi.state == 'proposals'}
-          <p>{l s='Lumi replayed these Flow with success. Choose the one to keep:' mod='pathly'}</p>
+          <p>{l s='Pathly tried these tests with success. Choose the one to keep:' mod='pathly'}</p>
           {foreach from=$pathly.lumi.proposals item=proposal}
             <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}" class="pathly-proposal">
               <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
@@ -94,11 +96,11 @@
               </strong>
               · {$proposal.steps|intval} {l s='steps' mod='pathly'}
               {if $proposal.stoppedBefore}· {l s='stops before' mod='pathly'} « {$proposal.stoppedBefore|escape:'htmlall':'UTF-8'} »{/if}
-              <button type="submit" name="submitPathly" class="btn btn-primary">{l s='Validate this Flow' mod='pathly'}</button>
+              <button type="submit" name="submitPathly" class="btn btn-primary">{l s='Keep this test' mod='pathly'}</button>
             </form>
           {/foreach}
         {else}
-          <div class="alert alert-warning">{l s='Lumi could not prepare a Flow on this shop. You can try again, or record the Flow yourself in Pathly.' mod='pathly'}</div>
+          <div class="alert alert-warning">{l s='Pathly could not prepare a test on this shop. You can try again, or record the test yourself in Pathly.' mod='pathly'}</div>
           <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
             <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
             <input type="hidden" name="pathly_action" value="cancel_trial">
@@ -106,6 +108,16 @@
           </form>
         {/if}
       {/if}
+    </div>
+
+    <div class="panel">
+      <div class="panel-heading"><i class="icon-refresh"></i> {l s='After an update' mod='pathly'}</div>
+      <p>{l s='Pathly notices updates of modules and of the theme by itself. Updated something else, or changed a setting? Tell Pathly: it replays your tests at once.' mod='pathly'}</p>
+      <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
+        <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
+        <input type="hidden" name="pathly_action" value="deploy_signal">
+        <button type="submit" name="submitPathly" class="btn btn-primary">{l s='I just updated my shop' mod='pathly'}</button>
+      </form>
     </div>
 
     <div class="panel">

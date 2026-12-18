@@ -1,6 +1,6 @@
 {
   "name": "pathly/prestashop-module",
-  "description": "Pathly for PrestaShop: Ping checks that the shop answers, Flow walks the checkout in a real browser.",
+  "description": "Pathly, the AI testing agent, for PrestaShop: tests the shop, the cart and the checkout like a customer, again after each update.",
   "type": "prestashop-module",
   "license": "AFL-3.0",
   "homepage": "https://pathlyhq.com",
