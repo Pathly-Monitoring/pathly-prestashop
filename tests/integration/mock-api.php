@@ -122,6 +122,24 @@ function route($method, $path, array $body, array &$state)
         return [200, $state['pages']['page-1']];
     }
 
+    if ($method === 'POST' && $path === '/v1/ownership/token') {
+        return [200, ['metaName' => 'pathly-site-verification', 'token' => 'pv_integration_123', 'verified' => false]];
+    }
+    if ($method === 'POST' && $path === '/v1/ownership/check') {
+        // The real API reads the meta tag on the shop; the scenario checks the tag itself.
+        return [200, ['verified' => true]];
+    }
+    if ($method === 'POST' && $path === '/v1/deploy-signal') {
+        return empty($body['url']) || empty($body['trigger']) ? [400, ['code' => 'invalid']] : [202, ['id' => 'ds-' . time(), 'runs' => 2]];
+    }
+    if ($method === 'GET' && $path === '/v1/overview') {
+        return [200, [
+            'problems' => [['area' => 'cart', 'title' => 'Le bouton Commander est introuvable']],
+            'testsPassed' => 12,
+            'proposals' => [['title' => 'Tester le formulaire de contact', 'url' => 'https://pathlyhq.com/proposals/p-1']],
+        ]];
+    }
+
     return [404, ['error' => "Route inconnue du simulateur : $method $path"]];
 }
 

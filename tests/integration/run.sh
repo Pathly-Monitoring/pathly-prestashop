@@ -2,6 +2,8 @@
 # Integration test on the official PrestaShop image, one version at a time.
 #
 #   tests/integration/run.sh 8          (1.7.8, 8 or 9)
+#   PATHLY_IT_LANG=en tests/integration/run.sh 8
+#                                       (shop in English: no language pack to download)
 #
 # Starts MariaDB, the simulated Pathly API (as api.pathlyhq.com, with a test
 # certificate trusted by the PrestaShop container only) and PrestaShop, then
@@ -11,6 +13,7 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
 ps_tag="${1:-8}"
+ps_lang="${PATHLY_IT_LANG:-fr}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 work="$root/tests/integration/.work"
 net="pathly-it-$$"
@@ -39,7 +42,7 @@ docker run -d --name "$db" --network "$net" -e MARIADB_ROOT_PASSWORD=admin -e MA
 docker run -d --name "$api" --network "$net" --network-alias api.pathlyhq.com -v "$mount_dir:/work" php:8.3-cli php /work/mock-api.php >/dev/null
 docker run -d --name "$shop" --network "$net" -v "$mount_dir:/work" \
   -e DB_SERVER="$db" -e DB_PASSWD=admin -e DB_NAME=prestashop -e PS_INSTALL_AUTO=1 \
-  -e PS_DOMAIN=localhost -e PS_FOLDER_ADMIN=admin-dev -e PS_LANGUAGE=fr -e PS_COUNTRY=FR \
+  -e PS_DOMAIN=localhost -e PS_FOLDER_ADMIN=admin-dev -e PS_LANGUAGE="$ps_lang" -e PS_COUNTRY=FR \
   -e ADMIN_MAIL=demo@prestashop.com -e ADMIN_PASSWD=prestashop_demo \
   "prestashop/prestashop:$ps_tag" >/dev/null
 
