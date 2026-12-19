@@ -32,7 +32,7 @@
           {if !$pathly[$kind]}
             {if $kind == 'flow'}
               <span class="pathly-status pathly-status-none">{l s='not set up' mod='pathly'}</span>
-              <a href="{$pathly_settings_url|escape:'htmlall':'UTF-8'}">{l s='Prepare it with Lumi' mod='pathly'}</a>
+              <a href="{$pathly_settings_url|escape:'htmlall':'UTF-8'}">{l s='Let Pathly prepare it' mod='pathly'}</a>
             {else}
               <span class="pathly-status pathly-status-none">{l s='not set up' mod='pathly'}</span>
             {/if}

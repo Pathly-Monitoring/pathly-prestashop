@@ -64,7 +64,10 @@ class StatusProvider
         }
         $cached = $this->settings->json(Settings::STATUS_CACHE);
         if ($cached !== null && isset($cached['fetchedAt'], $cached['state']) && $now - (int) $cached['fetchedAt'] < self::CACHE_SEC) {
-            return array_merge($data, $cached);
+            /** @var array{available: bool, state: string, issues: string[], proposals: array<int, array{title: string, kind: string}>, fetchedAt: int} $fromCache */
+            $fromCache = array_merge($data, $cached);
+
+            return $fromCache;
         }
         $cacheable = true;
         try {
@@ -73,7 +76,7 @@ class StatusProvider
             $data['state'] = self::stateOf(isset($raw['status']) ? $raw['status'] : null);
             $data['issues'] = self::issues($raw);
         } catch (ApiException $e) {
-            $cacheable = $cacheable && $e->getStatus() === 404;
+            $cacheable = $e->getStatus() === 404;
         }
         try {
             $data['proposals'] = self::proposals($this->client->listProposals($site));

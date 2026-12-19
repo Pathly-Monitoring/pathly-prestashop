@@ -106,7 +106,7 @@
           <div class="alert alert-warning">{$pathly.lumiError|escape:'htmlall':'UTF-8'}</div>
         {/if}
         {if !$pathly.lumi}
-          <p>{l s='Lumi, the Pathly assistant, recognises PrestaShop and prepares the Flow of your checkout: add a product to the cart, then go up to the payment page. It never pays, never sends a form and only types test values. You validate the Flow before it is saved.' mod='pathly'}</p>
+          <p>{l s='Pathly recognises PrestaShop and prepares the Flow of your checkout: add a product to the cart, then go up to the payment page. It never pays, never sends a form and only types test values. You validate the Flow before it is saved.' mod='pathly'}</p>
           <p class="help-block">{l s='Each run of the Flow creates a test cart. It can trigger your abandoned-cart reminders.' mod='pathly'}</p>
           <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
             <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
@@ -114,12 +114,12 @@
             <div class="checkbox">
               <label><input type="checkbox" name="pathly_confirm_owner" value="1" required> {l s='I manage this shop and allow Pathly to browse it.' mod='pathly'}</label>
             </div>
-            <button type="submit" name="submitPathly" class="btn btn-primary">{l s='Prepare the checkout Flow with Lumi' mod='pathly'}</button>
+            <button type="submit" name="submitPathly" class="btn btn-primary">{l s='Let Pathly prepare the checkout Flow' mod='pathly'}</button>
           </form>
         {elseif $pathly.lumi.state == 'running'}
-          <p class="pathly-running" data-pathly-refresh="10" data-pathly-url="{$pathly.action|escape:'htmlall':'UTF-8'}">{l s='Lumi is exploring your shop and replays each Flow before showing it. This takes about two minutes. This page refreshes by itself.' mod='pathly'}</p>
+          <p class="pathly-running" data-pathly-refresh="10" data-pathly-url="{$pathly.action|escape:'htmlall':'UTF-8'}">{l s='Pathly is exploring your shop and replays each Flow before showing it. This takes about two minutes. This page refreshes by itself.' mod='pathly'}</p>
         {elseif $pathly.lumi.state == 'proposals'}
-          <p>{l s='Lumi replayed these Flow with success. Choose the one to keep:' mod='pathly'}</p>
+          <p>{l s='Pathly replayed these Flow with success. Choose the one to keep:' mod='pathly'}</p>
           {foreach from=$pathly.lumi.proposals item=proposal}
             <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}" class="pathly-proposal">
               <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
@@ -134,7 +134,7 @@
             </form>
           {/foreach}
         {else}
-          <div class="alert alert-warning">{l s='Lumi could not prepare a Flow on this shop. You can try again, or record the Flow yourself in Pathly.' mod='pathly'}</div>
+          <div class="alert alert-warning">{l s='Pathly could not prepare a Flow on this shop. You can try again, or record the Flow yourself in Pathly.' mod='pathly'}</div>
           <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
             <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
             <input type="hidden" name="pathly_action" value="cancel_trial">

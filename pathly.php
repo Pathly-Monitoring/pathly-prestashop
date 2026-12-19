@@ -224,14 +224,14 @@ class Pathly extends Module
             return '';
         }
         $reasons = [
-            'quota' => $this->l('You have used all of today\'s Lumi trials. Try again tomorrow, or choose a larger plan.'),
+            'quota' => $this->l('You have used all of today\'s automatic preparations. Try again tomorrow, or choose a larger plan.'),
             'unreachable' => $this->l('Pathly cannot reach your shop from the internet. Check that it is online and not in maintenance mode.'),
             'url_blocked' => $this->l('This address cannot be checked from the internet (local or private address).'),
         ];
 
         return $this->displayWarning(isset($reasons[$result['reason']])
             ? $reasons[$result['reason']]
-            : $this->l('Lumi is paused for now. You can record your Flow in Pathly.'));
+            : $this->l('Automatic preparation is paused for now. You can record your Flow in Pathly.'));
     }
 
     /**
@@ -246,9 +246,9 @@ class Pathly extends Module
         }
         $messages = [
             'network' => $this->l('Pathly cannot be reached from your server. Try again in a few minutes.'),
-            'assistant_busy' => $this->l('Lumi is very busy. Try again in a minute.'),
-            'assistant_quota' => $this->l('You have used all of today\'s Lumi trials. Try again tomorrow, or choose a larger plan.'),
-            'assistant_off' => $this->l('Lumi is paused for now. You can record your Flow in Pathly.'),
+            'assistant_busy' => $this->l('Pathly is very busy. Try again in a minute.'),
+            'assistant_quota' => $this->l('You have used all of today\'s automatic preparations. Try again tomorrow, or choose a larger plan.'),
+            'assistant_off' => $this->l('Automatic preparation is paused for now. You can record your Flow in Pathly.'),
             'url_blocked' => $this->l('This address cannot be checked from the internet (local or private address).'),
             'PLAN_LIMIT' => $this->l('Your Pathly plan has reached its limit. Change plan in Pathly to add more.'),
         ];

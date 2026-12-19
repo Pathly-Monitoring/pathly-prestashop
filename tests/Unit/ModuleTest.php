@@ -165,9 +165,9 @@ class ModuleTest extends TestCase
         return [
             'revoked' => [401, ['error' => 'x'], 'Pathly refused this API key'],
             'scope' => [403, ['error' => 'x'], 'This API key lacks a permission'],
-            'busy' => [429, ['code' => 'assistant_busy'], 'Lumi is very busy'],
+            'busy' => [429, ['code' => 'assistant_busy'], 'Pathly is very busy'],
             'quota' => [403, ['code' => 'assistant_quota'], 'all of today'],
-            'off' => [403, ['code' => 'assistant_off'], 'Lumi is paused'],
+            'off' => [403, ['code' => 'assistant_off'], 'Automatic preparation is paused'],
             'blocked' => [400, ['code' => 'url_blocked'], 'cannot be checked from the internet'],
             'other' => [500, ['error' => 'Oups'], 'Pathly answered with an error: Oups'],
         ];
@@ -190,7 +190,10 @@ class ModuleTest extends TestCase
     {
         $this->connected();
         $this->assertStringContainsString('[error] Confirm that you manage this shop.', $this->submit('lumi'));
-        $this->assertSame([], $this->api->calls);
+        // The settings page reads the state of the site (GET), but nothing reaches the assistant.
+        foreach ($this->api->calls as $call) {
+            $this->assertStringNotContainsString('/v1/flow-assistant/', $call['url']);
+        }
     }
 
     public function testLumiStartsAndTheSettingsPageFollowsIt()
@@ -222,7 +225,7 @@ class ModuleTest extends TestCase
             ['quota', 'all of today'],
             ['unreachable', 'Pathly cannot reach your shop'],
             ['url_blocked', 'local or private address'],
-            ['off', 'Lumi is paused'],
+            ['off', 'Automatic preparation is paused'],
         ];
     }
 

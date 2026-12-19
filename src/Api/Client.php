@@ -322,7 +322,7 @@ class Client
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<mixed> $data
      * @param string $key
      *
      * @return array<int, array<string, mixed>>
