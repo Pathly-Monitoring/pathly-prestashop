@@ -27,7 +27,7 @@ jobs:
       - run: composer install --no-interaction --no-progress --working-dir=tools/cs
       - name: php-cs-fixer (règles de PrestaShop)
         run: PHP_CS_FIXER_IGNORE_ENV=1 tools/cs/vendor/bin/php-cs-fixer fix --dry-run --diff
-      - name: Traductions FR, ES, DE complètes et à jour
+      - name: Traductions FR, ES, DE, IT, PT (BR) complètes et à jour
         run: php tools/translations.php --check
 
   unit:

@@ -1,6 +1,7 @@
 <?php
 /*
- * Builds translations/{fr,es,de}.php from tools/i18n/{lang}.json.
+ * Builds translations/{fr,es,de,it,pt,br}.php from tools/i18n/{fr,es,de,it,pt}.json
+ * (pt.json is Brazilian Portuguese: it feeds br.php, the PrestaShop code of that language, and pt.php).
  * Fails when a string of the module has no translation (run by the CI with --check).
  *
  * Usage: php tools/translations.php [--check] [--list]
@@ -25,7 +26,8 @@ if (in_array('--list', $argv, true)) {
     exit(0);
 }
 $missing = 0;
-foreach (['fr', 'es', 'de'] as $lang) {
+$targets = ['fr' => ['fr'], 'es' => ['es'], 'de' => ['de'], 'it' => ['it'], 'pt' => ['br', 'pt']];
+foreach ($targets as $lang => $files) {
     $dict = json_decode(file_get_contents(__DIR__ . "/i18n/$lang.json"), true);
     $out = file_get_contents(__DIR__ . '/php-header.txt') . "\nglobal \$_MODULE;\n\$_MODULE = [];\n";
     $seen = [];
@@ -43,14 +45,16 @@ foreach (['fr', 'es', 'de'] as $lang) {
         $seen[$key] = true;
         $out .= '$_MODULE[' . var_export($key, true) . '] = ' . var_export($dict[$text], true) . ";\n";
     }
-    $target = $root . "/translations/$lang.php";
-    if (in_array('--check', $argv, true)) {
-        if (!is_file($target) || file_get_contents($target) !== $out) {
-            fwrite(STDERR, "translations/$lang.php is out of date: run php tools/translations.php\n");
-            ++$missing;
+    foreach ($files as $file) {
+        $target = $root . "/translations/$file.php";
+        if (in_array('--check', $argv, true)) {
+            if (!is_file($target) || file_get_contents($target) !== $out) {
+                fwrite(STDERR, "translations/$file.php is out of date: run php tools/translations.php\n");
+                ++$missing;
+            }
+        } else {
+            file_put_contents($target, $out);
         }
-    } else {
-        file_put_contents($target, $out);
     }
 }
 exit($missing > 0 ? 1 : 0);
