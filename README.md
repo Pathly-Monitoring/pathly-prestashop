@@ -11,6 +11,10 @@ This module connects a PrestaShop shop to Pathly:
 - **Replay after an update**: when PrestaShop or a module is updated, Pathly replays the Flow at once.
 - **Dashboard widget**: status of the Ping and the Flow, date and screenshot of the last failure, plan and quotas, links to Pathly.
 - **Availability badge** in the shop footer, linked to your public status page. Off by default.
+- **One-click proof of ownership**: when the API key is saved, the module prints `<meta name="pathly-verification" content="...">` in the `<head>` of the home page (`GET /v1/sites/{site}/ownership-proof`). No file to upload, no DNS record to change. Nothing is printed while the shop is not connected.
+- **"I have deployed" signal**: after an update of PrestaShop or of a module, and with a button on the settings page, the module tells Pathly to replay the tests and compare (`POST /v1/sites/{site}/deployed`, one signal every 10 minutes at most).
+- **Shop status and proposals**: the state of the shop and the scenarios proposed by Pathly are readable on the settings page and in the dashboard widget (`GET /v1/sites/{site}/status` and `/proposals`). A route not deployed yet (404) is not an error.
+- **Languages**: fr, en, es, de, it, pt-BR.
 
 Compatible with PrestaShop 1.7.7 to 9, PHP 7.2 or later.
 
@@ -29,6 +33,7 @@ Only an administrator (SuperAdmin profile) can see the settings page and the wid
 
 - Nothing before an administrator saves an API key.
 - Then only: the address of the shop, and the versions of PrestaShop and of this module (in the `User-Agent` header).
+- With the "I have deployed" signal: the address of the shop, the source (`prestashop`) and the cause (`update_prestashop`, `update_module` or `manual`). Nothing else.
 - No customer data, no order, no list of modules: the versions of the installed modules are compared inside the shop, and only the run request goes to Pathly.
 - The module only calls `https://api.pathlyhq.com`. It never calls an address typed by a user.
 - The API key is stored encrypted with the shop's own secret (`PhpEncryption`), never displayed again and never logged.
@@ -50,7 +55,8 @@ php -d memory_limit=2G vendor/bin/phpunit --path-coverage --coverage-cobertura b
 php tools/coverage-check.php build/cobertura.xml     # 100 % of lines and branches, or failure
 composer install --working-dir=tools/cs
 tools/cs/vendor/bin/php-cs-fixer fix --dry-run       # PrestaShop coding standard
-php tools/translations.php                           # rebuild translations/ from tools/i18n/*.json
+php tools/translations.php                           # rebuild translations/ (fr, es, de, it, pt, br) from tools/i18n/*.json
+php tools/translations.php --check                   # fails when a phrase is missing or a file is out of date
 tools/build.sh                                       # build/pathly-x.y.z.zip
 php tools/validate.php build/pathly                  # rules of the PrestaShop Validator
 tests/integration/run.sh 8                           # real PrestaShop in Docker (1.7.8, 8 or 9)
