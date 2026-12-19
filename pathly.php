@@ -29,10 +29,13 @@ use PrestaShop\Module\Pathly\Api\CurlTransport;
 use PrestaShop\Module\Pathly\Config\Settings;
 use PrestaShop\Module\Pathly\Service\BadgeService;
 use PrestaShop\Module\Pathly\Service\DashboardService;
+use PrestaShop\Module\Pathly\Service\DeploySignal;
 use PrestaShop\Module\Pathly\Service\FlowService;
 use PrestaShop\Module\Pathly\Service\Links;
 use PrestaShop\Module\Pathly\Service\PingService;
+use PrestaShop\Module\Pathly\Service\Proof;
 use PrestaShop\Module\Pathly\Service\ReplayService;
+use PrestaShop\Module\Pathly\Service\StatusProvider;
 
 class Pathly extends Module
 {
@@ -46,6 +49,7 @@ class Pathly extends Module
         'actionModuleUpgradeAfter',
         'actionBeforeUpgradeModule',
         'displayFooter',
+        'displayHeader',
     ];
 
     /** @var bool */
@@ -141,6 +145,8 @@ class Pathly extends Module
                     (new BadgeService($this->client(), $this->settings()))->disable();
 
                     return $this->displayConfirmation($this->l('The badge is hidden.'));
+                case 'deployed':
+                    return $this->deployed();
                 case 'replay':
                     return $this->replayService()->replay($this->l('manual'), $this->now())
                         ? $this->displayConfirmation($this->l('Pathly is running your Flow now.'))
@@ -172,13 +178,37 @@ class Pathly extends Module
         $output = $this->displayConfirmation($this->l('Your shop is connected to Pathly.'));
         try {
             $ping = (new PingService($this->client(), $settings))->ensure($this->shopUrl(), $this->now());
+            $output .= $this->displayConfirmation($ping['created']
+                ? $this->l('A Ping now checks your shop every 5 minutes.')
+                : $this->l('The existing Ping of your shop is attached.'));
         } catch (ApiException $e) {
-            return $output . $this->displayWarning($this->l('The Ping of the shop could not be created:') . ' ' . $this->apiMessage($e));
+            $output .= $this->displayWarning($this->l('The Ping of the shop could not be created:') . ' ' . $this->apiMessage($e));
+        }
+        // The verification tag: no file to upload, no DNS record. A route not deployed yet leaves no tag.
+        $shopUrl = $this->shopUrl();
+        $now = $this->now();
+        $this->safely(function () use ($shopUrl, $now) {
+            $this->proof()->sync($shopUrl, $now);
+        });
+
+        return $output;
+    }
+
+    /**
+     * The button "I have deployed".
+     *
+     * @return string
+     */
+    private function deployed()
+    {
+        $result = $this->deploySignal()->send($this->shopUrl(), 'manual', $this->now());
+        if ($result === DeploySignal::SENT) {
+            return $this->displayConfirmation($this->l('Pathly is replaying your tests after this update.'));
         }
 
-        return $output . $this->displayConfirmation($ping['created']
-            ? $this->l('A Ping now checks your shop every 5 minutes.')
-            : $this->l('The existing Ping of your shop is attached.'));
+        return $this->displayWarning($result === DeploySignal::THROTTLED
+            ? $this->l('A signal was already sent less than 10 minutes ago.')
+            : $this->l('Pathly cannot take this signal yet. Try again later.'));
     }
 
     /**
@@ -251,6 +281,20 @@ class Pathly extends Module
         $pingId = $settings->get(Settings::PING_ID);
         $flowId = $settings->get(Settings::FLOW_ID);
         $iso = (string) $this->context->language->iso_code;
+        $site = null;
+        $proofActive = false;
+        $deployAt = null;
+        if ($settings->isConfigured()) {
+            // Shops updated from an older version have no displayHeader hook yet.
+            if (!$this->isRegisteredInHook('displayHeader')) {
+                $this->registerHook('displayHeader');
+            }
+            $site = $this->siteView();
+            $proofActive = $this->proof()->tag() !== null;
+            $deployAt = $settings->get(Settings::DEPLOY_AT) === null
+                ? null
+                : $this->formatDate((int) $settings->get(Settings::DEPLOY_AT));
+        }
         $this->context->smarty->assign([
             'pathly' => [
                 'action' => $this->settingsLink(),
@@ -265,6 +309,9 @@ class Pathly extends Module
                 'lumi' => $lumi,
                 'lumiError' => $lumiError,
                 'badgeEnabled' => $settings->flag(Settings::BADGE_ENABLED),
+                'site' => $site,
+                'proofActive' => $proofActive,
+                'deployAt' => $deployAt,
             ],
         ]);
 
@@ -292,6 +339,7 @@ class Pathly extends Module
         }
         $this->context->smarty->assign([
             'pathly' => $data,
+            'pathly_site' => $data['configured'] && empty($data['keyRejected']) && empty($data['unreachable']) ? $this->siteView() : null,
             'pathly_settings_url' => $this->settingsLink(),
             'pathly_signup_url' => Links::signup((string) $this->context->language->iso_code),
         ]);
@@ -311,6 +359,7 @@ class Pathly extends Module
     public function hookDisplayBackOfficeHeader($params)
     {
         $this->checkVersions(false);
+        $this->retryProof();
         $settingsPage = Tools::getValue('configure') === $this->name;
         if (Tools::getValue('controller') === 'AdminDashboard' || $settingsPage) {
             $this->context->controller->addCSS($this->_path . 'views/css/admin.css', 'all');
@@ -340,6 +389,9 @@ class Pathly extends Module
         $now = $this->now();
         $this->safely(function () use ($replay, $name, $old, $new, $now) {
             $replay->replay($name . ' ' . $old . ' → ' . $new, $now);
+        });
+        $this->safely(function () use ($now) {
+            $this->deploySignal()->send($this->shopUrl(), 'update_module', $now);
         });
         $this->checkVersions(true);
     }
@@ -379,8 +431,34 @@ class Pathly extends Module
         $modules = [$this, 'moduleVersions'];
         $now = $this->now();
         $this->safely(function () use ($replay, $modules, $now, $force) {
-            $replay->check(_PS_VERSION_, $modules, $now, $force);
+            $reason = $replay->check(_PS_VERSION_, $modules, $now, $force);
+            if ($reason !== null) {
+                $this->deploySignal()->send($this->shopUrl(), DeploySignal::reasonOf($reason), $now);
+            }
         });
+    }
+
+    /**
+     * Asks again for the verification tag, once an hour at most, while there is none.
+     *
+     * @return void
+     */
+    private function retryProof()
+    {
+        $now = $this->now();
+        $this->safely(function () use ($now) {
+            $this->proof()->retry($this->shopUrl(), $now);
+        });
+    }
+
+    /**
+     * State of the shop and proposals of Pathly, ready for a template.
+     *
+     * @return array<string, mixed>
+     */
+    private function siteView()
+    {
+        return (new StatusProvider($this->client(), $this->settings()))->get($this->shopUrl(), $this->now());
     }
 
     /**
@@ -417,6 +495,31 @@ class Pathly extends Module
         $this->context->smarty->assign(['pathly_badge' => $badge]);
 
         return $this->display(__FILE__, 'views/templates/hook/badge.tpl');
+    }
+
+    // --- Front office: verification tag --------------------------------------------
+
+    /**
+     * Prints the verification tag in the head of the home page, once the shop
+     * is connected. No call to Pathly here: the tag was stored when it was given.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return string
+     */
+    public function hookDisplayHeader($params)
+    {
+        $controller = $this->context->controller;
+        if (!isset($controller->php_self) || $controller->php_self !== 'index') {
+            return '';
+        }
+        $tag = $this->proof()->tag();
+        if ($tag === null) {
+            return '';
+        }
+        $this->context->smarty->assign(['pathly_proof' => $tag]);
+
+        return $this->display(__FILE__, 'views/templates/hook/proof.tpl');
     }
 
     // --- Wiring (overridden in tests) ----------------------------------------------
@@ -473,6 +576,22 @@ class Pathly extends Module
     private function flowService()
     {
         return new FlowService($this->client(), $this->settings());
+    }
+
+    /**
+     * @return Proof
+     */
+    private function proof()
+    {
+        return new Proof($this->client(), $this->settings());
+    }
+
+    /**
+     * @return DeploySignal
+     */
+    private function deploySignal()
+    {
+        return new DeploySignal($this->client(), $this->settings());
     }
 
     /**

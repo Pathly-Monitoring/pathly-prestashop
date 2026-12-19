@@ -142,6 +142,9 @@ class StubLink
 
 class StubController
 {
+    /** @var string */
+    public $php_self = '';
+
     /** @var string[] */
     public $css = [];
 
@@ -232,9 +235,14 @@ class Module
 
     public function registerHook($hooks)
     {
-        $this->registeredHooks = (array) $hooks;
+        $this->registeredHooks = array_values(array_unique(array_merge($this->registeredHooks, (array) $hooks)));
 
         return true;
+    }
+
+    public function isRegisteredInHook($hook)
+    {
+        return in_array($hook, $this->registeredHooks, true);
     }
 
     public function l($string)

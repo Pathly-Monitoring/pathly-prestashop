@@ -346,10 +346,181 @@ class ModuleTest extends TestCase
         $this->api->on('POST', '/v1/scenarios/flow-1/run', 200, ['ok' => true]);
         $this->module->hookActionModuleUpgradeAfter(['module_name' => 'ps_checkout', 'old_version' => '1.0.0', 'new_version' => '1.1.0']);
         $this->assertSame('ps_checkout 1.0.0 → 1.1.0', $settings->get(Settings::LAST_REPLAY_REASON));
-        $this->assertSame(['POST /v1/scenarios/flow-1/run'], $this->api->paths());
+        $this->assertSame(['POST /v1/scenarios/flow-1/run', 'POST /v1/sites/shop.example/deployed'], $this->api->paths());
+        $this->assertSame('update_module', $this->api->calls[1]['body']['reason']);
         $this->assertNotNull($settings->json(Settings::SNAPSHOT));
         $this->module->hookActionModuleUpgradeAfter([]);
+        $this->assertCount(2, $this->api->calls);
+    }
+
+    public function testAnUpdateSeenByTheComparisonSendsTheSignalOnce()
+    {
+        $this->connected();
+        $settings = $this->module->settings();
+        $settings->set(Settings::FLOW_ID, 'flow-1');
+        $settings->setJson(Settings::SNAPSHOT, ['core' => '8.1.0', 'modules' => ['ps_checkout' => '1.0.0']]);
+        $this->api
+            ->on('POST', '/v1/scenarios/flow-1/run', 200, ['ok' => true])
+            ->on('POST', '/v1/sites/shop.example/deployed', 202, ['ok' => true]);
+        $this->module->hookDisplayBackOfficeHeader([]);
+        $this->assertContains('POST /v1/sites/shop.example/deployed', $this->api->paths());
+        $signals = array_values(array_filter($this->api->calls, function ($call) {
+            return substr($call['url'], -9) === '/deployed';
+        }));
+        $this->assertCount(1, $signals);
+        $this->assertSame('update_prestashop', $signals[0]['body']['reason']);
+        $this->assertSame('prestashop', $signals[0]['body']['source']);
+        $this->assertSame('https://shop.example/', $signals[0]['body']['url']);
+
+        $settings->setJson(Settings::SNAPSHOT, ['core' => '8.2.0', 'modules' => ['ps_checkout' => '0.9.0']]);
+        $settings->set(Settings::SNAPSHOT_CHECKED_AT, null);
+        $this->module->checkAfterUpgrade();
+        $this->assertSame(1, count(array_filter($this->api->paths(), function ($path) {
+            return $path === 'POST /v1/sites/shop.example/deployed';
+        })));
+    }
+
+    public function testTheVerificationTagIsPrintedOnTheHomePageOnly()
+    {
+        $controller = \Context::getContext()->controller;
+        $this->assertSame('', $this->module->hookDisplayHeader([]));
+        $controller->php_self = 'index';
+        $this->assertSame('', $this->module->hookDisplayHeader([]));
+        $this->connected();
+        $this->assertSame('', $this->module->hookDisplayHeader([]));
+        $this->module->settings()->setJson(Settings::PROOF, ['name' => 'pathly-verification', 'content' => 'abcDEF0123456789_-xyz']);
+        $this->assertSame('[display proof.tpl]', $this->module->hookDisplayHeader([]));
+        $this->assertSame(
+            ['name' => 'pathly-verification', 'content' => 'abcDEF0123456789_-xyz'],
+            \Context::getContext()->smarty->vars['pathly_proof']
+        );
+        $controller->php_self = 'product';
+        $this->assertSame('', $this->module->hookDisplayHeader([]));
+        $this->assertSame([], $this->api->calls);
+        $this->assertFileExists(__DIR__ . '/../../views/templates/hook/proof.tpl');
+        $this->assertStringContainsString(
+            '<meta name="{$pathly_proof.name|escape:\'htmlall\':\'UTF-8\'}" content="{$pathly_proof.content|escape:\'htmlall\':\'UTF-8\'}">',
+            file_get_contents(__DIR__ . '/../../views/templates/hook/proof.tpl')
+        );
+    }
+
+    public function testSaveKeyAsksForTheVerificationTagEvenWhenThePingFails()
+    {
+        $this->api
+            ->on('GET', '/v1/account', 200, [])
+            ->on('GET', '/v1/scenarios', 200, ['items' => []])
+            ->on('POST', '/v1/scenarios', 403, ['error' => 'limit', 'code' => 'PLAN_LIMIT'])
+            ->on('GET', '/v1/sites/shop.example/ownership-proof', 200, ['content' => 'abcDEF0123456789_-xyz']);
+        $out = $this->submit('save_key', ['pathly_api_key' => 'sp_testkey1234']);
+        $this->assertStringContainsString('[warning] The Ping of the shop could not be created', $out);
+        $this->assertSame(
+            ['name' => 'pathly-verification', 'content' => 'abcDEF0123456789_-xyz'],
+            $this->module->settings()->json(Settings::PROOF)
+        );
+        $this->assertSame('GET /v1/sites/shop.example/ownership-proof', $this->api->paths()[3]);
+    }
+
+    public function testSaveKeyWorksWhileTheProofRouteIsNotDeployed()
+    {
+        $this->api
+            ->on('GET', '/v1/account', 200, [])
+            ->on('GET', '/v1/scenarios', 200, ['items' => [['id' => 'ping-1', 'type' => 'http', 'url' => 'https://shop.example']]]);
+        $out = $this->submit('save_key', ['pathly_api_key' => 'sp_testkey1234']);
+        $this->assertStringContainsString('The existing Ping of your shop is attached.', $out);
+        $this->assertNull($this->module->settings()->get(Settings::PROOF));
+    }
+
+    public function testTheBackOfficeAsksAgainForTheTagOnceAnHour()
+    {
+        $this->connected();
+        $this->api->on('GET', '/v1/sites/shop.example/ownership-proof', 200, ['content' => 'abcDEF0123456789_-xyz']);
+        $this->module->hookDisplayBackOfficeHeader([]);
+        $this->assertSame(['GET /v1/sites/shop.example/ownership-proof'], $this->api->paths());
+        $this->assertNotNull($this->module->settings()->json(Settings::PROOF));
+        $this->module->hookDisplayBackOfficeHeader([]);
         $this->assertCount(1, $this->api->calls);
+    }
+
+    public function testTheButtonIHaveDeployed()
+    {
+        $this->connected();
+        $this->api->on('POST', '/v1/sites/shop.example/deployed', 202, ['ok' => true]);
+        $this->assertStringContainsString('[ok] Pathly is replaying your tests after this update.', $this->submit('deployed'));
+        $this->assertSame('manual', $this->api->calls[0]['body']['reason']);
+        $settings = $this->module->settings();
+        $this->assertSame((string) self::NOW, $settings->get(Settings::DEPLOY_AT));
+        $this->assertSame(date('Y-m-d H:i', self::NOW), \Context::getContext()->smarty->vars['pathly']['deployAt']);
+        $this->assertStringContainsString('[warning] A signal was already sent less than 10 minutes ago.', $this->submit('deployed'));
+    }
+
+    public function testTheButtonIHaveDeployedWhileTheRouteIsNotDeployed()
+    {
+        $this->connected();
+        $this->api->on('POST', '/v1/sites/shop.example/deployed', 404, ['error' => 'not found']);
+        $out = $this->submit('deployed');
+        $this->assertStringContainsString('[warning] Pathly cannot take this signal yet.', $out);
+        $this->assertNull(\Context::getContext()->smarty->vars['pathly']['deployAt']);
+    }
+
+    public function testTheButtonIHaveDeployedExplainsAnApiError()
+    {
+        $this->connected();
+        $this->api->on('POST', '/v1/sites/shop.example/deployed', 401, ['error' => 'revoked']);
+        $this->assertStringContainsString('[error] Pathly refused this API key', $this->submit('deployed'));
+    }
+
+    public function testTheSettingsPageShowsTheStateTheProposalsAndTheProof()
+    {
+        $this->connected();
+        $this->api
+            ->on('GET', '/v1/sites/shop.example/status', 200, ['status' => 'degraded', 'issues' => ['Slow payment page']])
+            ->on('GET', '/v1/sites/shop.example/proposals', 200, ['items' => [['title' => 'Checkout', 'kind' => 'cart']]]);
+        $this->module->getContent();
+        $vars = \Context::getContext()->smarty->vars['pathly'];
+        $this->assertSame('warn', $vars['site']['state']);
+        $this->assertSame(['Slow payment page'], $vars['site']['issues']);
+        $this->assertSame([['title' => 'Checkout', 'kind' => 'cart']], $vars['site']['proposals']);
+        $this->assertFalse($vars['proofActive']);
+        $this->assertNull($vars['deployAt']);
+        $this->assertContains('displayHeader', $this->module->registeredHooks);
+
+        $this->module->settings()->setJson(Settings::PROOF, ['name' => 'pathly-verification', 'content' => 'abcDEF0123456789_-xyz']);
+        $this->module->getContent();
+        $this->assertTrue(\Context::getContext()->smarty->vars['pathly']['proofActive']);
+    }
+
+    public function testTheSettingsPageBeforeTheConnectionHasNoSiteState()
+    {
+        $this->module->getContent();
+        $vars = \Context::getContext()->smarty->vars['pathly'];
+        $this->assertNull($vars['site']);
+        $this->assertFalse($vars['proofActive']);
+        $this->assertNull($vars['deployAt']);
+    }
+
+    public function testTheDashboardWidgetShowsTheStateOfTheShop()
+    {
+        $this->module->hookDashboardZoneOne([]);
+        $this->assertNull(\Context::getContext()->smarty->vars['pathly_site']);
+
+        $this->connected();
+        $this->api->on('GET', '/v1/account', 401, ['error' => 'revoked']);
+        $this->module->hookDashboardZoneOne([]);
+        $this->assertNull(\Context::getContext()->smarty->vars['pathly_site']);
+
+        $this->module->settings()->set(Settings::DASHBOARD_CACHE, null);
+        $this->api->set('GET', '/v1/account', 500, ['error' => 'boom']);
+        $this->module->hookDashboardZoneOne([]);
+        $this->assertNull(\Context::getContext()->smarty->vars['pathly_site']);
+
+        $this->module->settings()->set(Settings::DASHBOARD_CACHE, null);
+        $this->api
+            ->set('GET', '/v1/account', 200, ['plan' => ['name' => 'Solo']])
+            ->on('GET', '/v1/sites/shop.example/status', 200, ['status' => 'ok']);
+        $this->module->hookDashboardZoneOne([]);
+        $site = \Context::getContext()->smarty->vars['pathly_site'];
+        $this->assertTrue($site['available']);
+        $this->assertSame('ok', $site['state']);
     }
 
     public function testBeforeUpgradeComparesAtTheEndOfTheRequest()

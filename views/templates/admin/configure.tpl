@@ -56,6 +56,42 @@
     </div>
 
     <div class="panel">
+      <div class="panel-heading"><i class="icon-heart"></i> {l s='Shop status' mod='pathly'}</div>
+      {if !$pathly.site || !$pathly.site.available}
+        <p class="help-block">{l s='Status not available yet.' mod='pathly'}</p>
+      {else}
+        <p>
+          {if $pathly.site.state == 'ok'}
+            <span class="label label-success">{l s='All good' mod='pathly'}</span>
+          {elseif $pathly.site.state == 'fail'}
+            <span class="label label-danger">{l s='Failing' mod='pathly'}</span>
+          {elseif $pathly.site.state == 'warn'}
+            <span class="label label-warning">{l s='Needs attention' mod='pathly'}</span>
+          {else}
+            <span class="label label-default">{l s='Status not available yet.' mod='pathly'}</span>
+          {/if}
+        </p>
+        {if $pathly.site.issues}
+          <ul>
+            {foreach from=$pathly.site.issues item=issue}
+              <li>{$issue|escape:'htmlall':'UTF-8'}</li>
+            {/foreach}
+          </ul>
+        {/if}
+      {/if}
+      <p><strong>{l s='Proposed by Pathly:' mod='pathly'}</strong></p>
+      {if $pathly.site && $pathly.site.proposals}
+        <ul>
+          {foreach from=$pathly.site.proposals item=proposal}
+            <li>{$proposal.title|escape:'htmlall':'UTF-8'}{if $proposal.kind} <span class="text-muted">({$proposal.kind|escape:'htmlall':'UTF-8'})</span>{/if}</li>
+          {/foreach}
+        </ul>
+      {else}
+        <p class="help-block">{l s='Pathly has no proposal for now.' mod='pathly'}</p>
+      {/if}
+    </div>
+
+    <div class="panel">
       <div class="panel-heading"><i class="icon-shopping-cart"></i> Flow</div>
       {if $pathly.flowUrl}
         <p>{l s='Your checkout Flow is active. Pathly also replays it after each update of PrestaShop or of a module.' mod='pathly'}</p>
@@ -105,6 +141,29 @@
             <button type="submit" name="submitPathly" class="btn btn-default">{l s='Start again' mod='pathly'}</button>
           </form>
         {/if}
+      {/if}
+    </div>
+
+    <div class="panel">
+      <div class="panel-heading"><i class="icon-refresh"></i> {l s='After an update' mod='pathly'}</div>
+      <p>{l s='Tell Pathly that you put an update online. It replays your tests and compares them with the previous run. Only the address of the shop and the cause are sent.' mod='pathly'}</p>
+      <form method="post" action="{$pathly.action|escape:'htmlall':'UTF-8'}">
+        <input type="hidden" name="pathly_token" value="{$pathly.token|escape:'htmlall':'UTF-8'}">
+        <input type="hidden" name="pathly_action" value="deployed">
+        <button type="submit" name="submitPathly" class="btn btn-default">{l s='I have deployed' mod='pathly'}</button>
+      </form>
+      {if $pathly.deployAt}
+        <p class="help-block">{l s='Last signal sent:' mod='pathly'} {$pathly.deployAt|escape:'htmlall':'UTF-8'}</p>
+      {/if}
+    </div>
+
+    <div class="panel">
+      <div class="panel-heading"><i class="icon-key"></i> {l s='Ownership proof' mod='pathly'}</div>
+      <p>{l s='Pathly asks for a verification tag. The module prints it in the head of your home page: no file to upload, no DNS record to change.' mod='pathly'}</p>
+      {if $pathly.proofActive}
+        <p><span class="label label-success">{l s='The tag is printed on your home page.' mod='pathly'}</span></p>
+      {else}
+        <p class="help-block">{l s='Waiting for Pathly to give the tag. The module asks again within the hour.' mod='pathly'}</p>
       {/if}
     </div>
 

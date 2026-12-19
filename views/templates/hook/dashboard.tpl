@@ -54,6 +54,23 @@
         </li>
       {/foreach}
     </ul>
+    {if $pathly_site && $pathly_site.available}
+      <p class="pathly-site">
+        <strong>{l s='Shop status' mod='pathly'}</strong>
+        {if $pathly_site.state == 'ok'}
+          <span class="pathly-status pathly-status-ok">{l s='All good' mod='pathly'}</span>
+        {elseif $pathly_site.state == 'fail'}
+          <span class="pathly-status pathly-status-fail">{l s='Failing' mod='pathly'}</span>
+        {elseif $pathly_site.state == 'warn'}
+          <span class="pathly-status pathly-status-warn">{l s='Needs attention' mod='pathly'}</span>
+        {else}
+          <span class="pathly-status pathly-status-none">{l s='Status not available yet.' mod='pathly'}</span>
+        {/if}
+        {if $pathly_site.proposals}
+          · {l s='Proposed by Pathly:' mod='pathly'} {$pathly_site.proposals|@count|intval}
+        {/if}
+      </p>
+    {/if}
     {if $pathly.lastFailure}
       <div class="pathly-failure">
         <p><strong>{l s='Last failure:' mod='pathly'}</strong> {$pathly.lastFailure.at|escape:'htmlall':'UTF-8'}

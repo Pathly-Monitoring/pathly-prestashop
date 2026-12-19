@@ -221,6 +221,62 @@ class Client
     }
 
     /**
+     * Proof of ownership: the tag Pathly wants in the head of the home page.
+     * GET /v1/sites/{site}/ownership-proof
+     *
+     * @param string $site domain of the shop
+     *
+     * @return array<string, mixed>
+     */
+    public function ownershipProof($site)
+    {
+        return $this->request('GET', self::sitePath($site) . '/ownership-proof');
+    }
+
+    /**
+     * Signal "I deployed": Pathly replays the tests and compares.
+     * POST /v1/sites/{site}/deployed
+     *
+     * @param string $site domain of the shop
+     * @param string $url address of the shop
+     * @param string $reason update_prestashop, update_module or manual
+     *
+     * @return array<string, mixed>
+     */
+    public function signalDeployed($site, $url, $reason)
+    {
+        return $this->request(
+            'POST',
+            self::sitePath($site) . '/deployed',
+            ['url' => (string) $url, 'source' => 'prestashop', 'reason' => (string) $reason]
+        );
+    }
+
+    /**
+     * State of the shop: all good, or what fails. GET /v1/sites/{site}/status
+     *
+     * @param string $site domain of the shop
+     *
+     * @return array<string, mixed>
+     */
+    public function siteStatus($site)
+    {
+        return $this->request('GET', self::sitePath($site) . '/status');
+    }
+
+    /**
+     * Scenarios proposed by Pathly for the shop. GET /v1/sites/{site}/proposals
+     *
+     * @param string $site domain of the shop
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listProposals($site)
+    {
+        return self::listOf($this->request('GET', self::sitePath($site) . '/proposals'), 'items');
+    }
+
+    /**
      * @param string $method
      * @param string $path
      * @param array<string, mixed>|null $body
@@ -246,6 +302,23 @@ class Client
         }
 
         return $response->json();
+    }
+
+    /**
+     * "/v1/sites/{domain}" for a domain written like a host name only.
+     *
+     * @param string $site
+     *
+     * @return string
+     */
+    private static function sitePath($site)
+    {
+        $site = strtolower(trim((string) $site));
+        if (!preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$/D', $site)) {
+            throw new ApiException(0, 'Invalid site domain', 'invalid_site');
+        }
+
+        return '/v1/sites/' . rawurlencode($site);
     }
 
     /**
