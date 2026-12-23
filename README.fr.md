@@ -18,7 +18,7 @@ Compatible avec PrestaShop 1.7.7 à 9, PHP 7.2 ou plus.
 
 1. Téléchargez `pathly-x.y.z.zip` depuis les [versions](https://github.com/Pathly-Monitoring/pathly-prestashop/releases) (ou depuis PrestaShop Addons une fois la fiche en ligne).
 2. Dans le back-office : **Modules > Gestionnaire de modules > Installer un module**, puis choisissez le zip.
-3. Cliquez sur **Configurer**. Pas encore de compte ? **Créer un compte gratuit** (l'offre Solo est gratuite, sans carte).
+3. Cliquez sur **Configurer**. Pas encore de compte ? **Créer un compte gratuit** (essai gratuit de 14 jours, sans carte, puis dès 7 € HT par scénario et par mois. 50 Ping gratuits).
 4. Dans Pathly, créez une clé d'API dans **Réglages > Clés d'API**. Préférez une clé limitée à un Espace, avec ces portées :
    `org:read scenarios:read scenarios:write runs:read runs:trigger assistant:run assistant:save status:read status:write`
 5. Collez la clé dans le module et cliquez sur **Connecter**. Le Ping est créé. Cliquez ensuite sur **Préparer le Flow du tunnel avec Lumi**.
