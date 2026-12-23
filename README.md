@@ -18,7 +18,7 @@ Compatible with PrestaShop 1.7.7 to 9, PHP 7.2 or later.
 
 1. Download `pathly-x.y.z.zip` from the [releases](https://github.com/Pathly-Monitoring/pathly-prestashop/releases) (or from PrestaShop Addons once listed).
 2. In the back office: **Modules > Module Manager > Upload a module**, then choose the zip.
-3. Click **Configure**. No account yet? Use **Create a free account** (the Solo plan is free, without a card).
+3. Click **Configure**. No account yet? Use **Create a free account** (14-day free trial, without a card, then from €7 per scenario per month excl. VAT. 50 Ping are free).
 4. In Pathly, create an API key under **Settings > API keys**. Prefer a key limited to one Space, with these scopes:
    `org:read scenarios:read scenarios:write runs:read runs:trigger assistant:run assistant:save status:read status:write`
 5. Paste the key in the module and click **Connect**. The Ping is created. Then click **Prepare the checkout Flow with Lumi**.
