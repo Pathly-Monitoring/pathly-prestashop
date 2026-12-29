@@ -51,7 +51,7 @@ for i in $(seq 1 120); do
   [ "$i" = 120 ] && { docker logs --tail 50 "$shop"; echo "PrestaShop did not start"; exit 1; }
   # The PrestaShop 9 image stops right after a successful install (it removes
   # an install folder the installer already removed): start it again once.
-  if [ "$(docker inspect -f '{{.State.Running}}' "$shop")" = false ] && [ -z "${restarted:-}" ] \
+  if [ "$(docker ps -q -f "name=^$shop$")" = "" ] && [ -z "${restarted:-}" ] \
     && docker logs "$shop" 2>&1 | grep -q "Installation successful"; then
     restarted=1
     docker start "$shop" >/dev/null

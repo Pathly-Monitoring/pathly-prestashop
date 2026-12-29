@@ -34,8 +34,24 @@ function page($id, $public)
     ];
 }
 
-function route($method, $path, array $body, array &$state)
+function route($method, $path, array $body, array &$state, $key = 'sp_integration_test_key')
 {
+    // Routes of the V7 API under /v1/sites/{site}/.
+    if (preg_match('#^/v1/sites/([^/]+)/(ownership-proof|status|proposals|deployed)$#', $path, $site)) {
+        if ($site[2] === 'ownership-proof' && $method === 'GET') {
+            return [200, ['site' => $site[1], 'verified' => false, 'metaTag' => '<meta name="pathly-verification" content="mockTokenAbcDef0123456789">', 'metaValue' => 'mockTokenAbcDef0123456789', 'instructions' => []]];
+        }
+        if ($site[2] === 'proposals' && $method === 'GET') {
+            // A key limited to one Space cannot see the proposals of a site: 404.
+            return $key === 'sp_space_integration_key' ? [404, ['error' => 'Ressource introuvable']] : [200, ['site' => $site[1], 'proposals' => [], 'items' => []]];
+        }
+        if ($site[2] === 'status' && $method === 'GET') {
+            return [200, ['site' => $site[1], 'status' => 'ok', 'issues' => []]];
+        }
+        if ($site[2] === 'deployed' && $method === 'POST') {
+            return [202, ['queued' => true]];
+        }
+    }
     if ($method === 'GET' && $path === '/v1/account') {
         return [200, [
             'organization' => ['id' => 'org-1', 'name' => 'Boutique test'],
@@ -148,8 +164,9 @@ while (true) {
     }
     $body = json_decode($raw, true);
     $path = parse_url($target, PHP_URL_PATH);
-    $authorized = isset($headers['authorization']) && $headers['authorization'] === 'Bearer sp_integration_test_key';
-    list($status, $payload) = $authorized ? route($method, $path, is_array($body) ? $body : [], $state) : [401, ['error' => 'Clé inconnue']];
+    $bearer = isset($headers['authorization']) ? $headers['authorization'] : '';
+    $key = in_array($bearer, ['Bearer sp_integration_test_key', 'Bearer sp_space_integration_key'], true) ? substr($bearer, 7) : '';
+    list($status, $payload) = $key !== '' ? route($method, $path, is_array($body) ? $body : [], $state, $key) : [401, ['error' => 'Clé inconnue']];
     file_put_contents("$work/state.json", json_encode($state));
     file_put_contents("$work/requests.jsonl", json_encode([
         'method' => $method,

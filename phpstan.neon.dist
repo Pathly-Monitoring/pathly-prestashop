@@ -1,0 +1,12 @@
+# Analyse statique du module : php phpstan.phar analyse (PHPStan 1.12).
+# Les classes de PrestaShop viennent des doubles de tests/stubs/prestashop.php.
+parameters:
+  level: 8
+  phpVersion: 70200
+  paths:
+    - pathly.php
+    - src
+  bootstrapFiles:
+    - tests/stubs/prestashop.php
+  scanDirectories:
+    - vendor/composer

@@ -84,6 +84,52 @@ class ClientTest extends TestCase
         }
     }
 
+    public function testTheRoutesOfTheSite()
+    {
+        $this->api
+            ->on('GET', '/v1/sites/shop.example/ownership-proof', 200, ['content' => 'abcDEF0123456789_-xyz'])
+            ->on('POST', '/v1/sites/shop.example/deployed', 202, ['ok' => true])
+            ->on('GET', '/v1/sites/shop.example/status', 200, ['status' => 'ok'])
+            ->on('GET', '/v1/sites/shop.example/proposals', 200, ['items' => [['title' => 'Checkout'], 'junk']]);
+        $this->assertSame('abcDEF0123456789_-xyz', $this->client->ownershipProof('Shop.Example')['content']);
+        $this->client->signalDeployed('shop.example', 'https://shop.example/', 'update_module');
+        $this->assertSame('ok', $this->client->siteStatus('shop.example')['status']);
+        $this->assertSame([['title' => 'Checkout']], $this->client->listProposals('shop.example'));
+        $calls = $this->api->calls;
+        $this->assertSame('https://api.pathlyhq.com/v1/sites/shop.example/ownership-proof', $calls[0]['url']);
+        $this->assertSame('Bearer sp_testkey1234', $calls[0]['headers']['Authorization']);
+        $this->assertSame(
+            ['url' => 'https://shop.example/', 'source' => 'prestashop', 'reason' => 'update_module'],
+            $calls[1]['body']
+        );
+        $this->assertSame('application/json', $calls[1]['headers']['Content-Type']);
+    }
+
+    public function testAPortStaysInTheDomainOfTheSite()
+    {
+        $this->api->on('GET', '/v1/sites/shop.example%3A8080/status', 200, ['status' => 'ok']);
+        $this->assertSame('ok', $this->client->siteStatus('shop.example:8080')['status']);
+    }
+
+    /**
+     * @dataProvider badSites
+     */
+    public function testADomainThatIsNotOneIsRefusedBeforeAnyCall($site)
+    {
+        try {
+            $this->client->siteStatus($site);
+            $this->fail('expected an exception');
+        } catch (ApiException $e) {
+            $this->assertSame('invalid_site', $e->getErrorCode());
+        }
+        $this->assertSame([], $this->api->calls);
+    }
+
+    public function badSites()
+    {
+        return [[''], ['../account'], ['shop.example/x'], ['shop example'], ['-shop.example']];
+    }
+
     public function testRefusalsBecomeApiExceptions()
     {
         $this->api->on('POST', '/v1/flow-assistant/trials', 429, ['error' => 'busy', 'code' => 'assistant_busy'], ['Retry-After' => '60']);

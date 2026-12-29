@@ -26,7 +26,7 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /**
- * The checkout Flow prepared by Lumi, then validated by the merchant in one click.
+ * The checkout Flow prepared by the agent, then validated by the merchant in one click.
  */
 class FlowService
 {
@@ -45,7 +45,7 @@ class FlowService
     }
 
     /**
-     * Asks Lumi to explore the shop. Nothing starts without the owner's confirmation.
+     * Asks the agent to explore the shop. Nothing starts without the owner's confirmation.
      *
      * @param string $shopUrl
      * @param int $now
@@ -75,7 +75,7 @@ class FlowService
     }
 
     /**
-     * Where Lumi stands. Checkout proposals come first.
+     * Where the agent stands. Checkout proposals come first.
      *
      * @return array<string, mixed>|null null when no trial is open
      */

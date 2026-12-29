@@ -61,6 +61,18 @@ $major = (int) explode('.', _PS_VERSION_)[0];
 $major = $major === 1 ? (int) explode('.', _PS_VERSION_)[1] : $major;
 echo 'PrestaShop ' . _PS_VERSION_ . ', PHP ' . PHP_VERSION . ", step $step\n";
 
+// The Addons team tests in debug mode and rejects a module that raises any PHP
+// notice, warning or deprecation: each one raised from the module fails here.
+$moduleErrors = [];
+error_reporting(E_ALL);
+set_error_handler(function ($level, $message, $file, $line) use (&$moduleErrors) {
+    if ((error_reporting() & $level) && strpos($file, '/modules/pathly/') !== false) {
+        $moduleErrors[] = "$message (" . basename($file) . ":$line)";
+    }
+
+    return false;
+});
+
 if ($step === 'configure') {
     $module = Module::getInstanceByName('pathly');
     check($module instanceof Pathly && Module::isInstalled('pathly'), 'module installed');
@@ -78,6 +90,19 @@ if ($step === 'configure') {
     $out = submit($module, 'save_key', ['pathly_api_key' => 'sp_wrong_key_123456']);
     check(strpos($out, 'sp_wrong_key_123456') === false, 'refused key never displayed');
     check(Configuration::get('PATHLY_API_KEY') === false, 'refused key not stored');
+
+    // A key limited to one Space: the proposals answer 404, which is no warning.
+    $out = submit($module, 'save_key', ['pathly_api_key' => 'sp_space_integration_key']);
+    check(Configuration::get('PATHLY_API_KEY') !== false && strpos($out, 'sp_space_integration_key') === false, 'key limited to one Space accepted, never displayed');
+    $widget = $module->hookDashboardZoneOne([]);
+    check(stripos($widget, 'alert-') === false, 'no permanent warning for a key limited to one Space');
+    check(seen('GET', '/v1/sites/localhost/proposals') !== null, 'proposals asked, answer 404');
+    Configuration::deleteByName('PATHLY_API_KEY');
+    Configuration::deleteByName('PATHLY_PING_ID');
+    Configuration::deleteByName('PATHLY_STATUS_CACHE');
+    foreach (['PATHLY_PROOF', 'PATHLY_KEY_HINT', 'PATHLY_DASHBOARD_CACHE', 'PATHLY_PROOF_ATTEMPT_AT'] as $n) {
+        Configuration::deleteByName($n);
+    }
 
     $out = submit($module, 'save_key', ['pathly_api_key' => 'sp_integration_test_key']);
     check(strpos($out, 'sp_integration_test_key') === false, 'saved key never displayed');
@@ -103,6 +128,10 @@ if ($step === 'configure') {
     $widget = $module->hookDashboardZoneOne([]);
     check(strpos($widget, 'pathly-dashboard') !== false && strpos($widget, 'storage.example/shot.jpg') !== false, 'dashboard widget with the last failure screenshot');
     check(strpos((string) Hook::exec('dashboardZoneOne', [], (int) $module->id), 'pathly-dashboard') !== false, 'widget rendered through the dashboardZoneOne hook');
+
+    check(seen('GET', '/v1/sites/localhost/ownership-proof') !== null, 'ownership proof asked on the route of the site');
+    $home = (string) @file_get_contents('http://localhost/');
+    check(strpos($home, '<meta name="pathly-verification" content="mockTokenAbcDef0123456789"') !== false, 'verification tag in the head of the real home page');
 
     check($module->hookDisplayFooter([]) === '', 'badge off by default');
     submit($module, 'badge_on');
@@ -145,11 +174,14 @@ if ($step === 'clean') {
     $left = Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . "configuration` WHERE name LIKE 'PATHLY\\_%'");
     check((int) $left === 0, 'uninstall deleted every PATHLY_ setting');
     check(!Module::isInstalled('pathly'), 'module uninstalled');
+    check(strpos((string) @file_get_contents('http://localhost/'), 'pathly-verification') === false, 'no verification tag left on the home page');
     $leaks = array_filter(requests(), function ($r) {
         return strpos(json_encode($r['body']), '@') !== false;
     });
     check(count(requests()) > 0 && $leaks === [], 'no e-mail address in any of the ' . count(requests()) . ' requests');
 }
+
+check($moduleErrors === [], 'no PHP notice, warning or deprecation from the module' . ($moduleErrors === [] ? '' : ': ' . implode('; ', array_unique($moduleErrors))));
 
 echo $failures === 0 ? "PASS\n" : "$failures FAILURE(S)\n";
 exit($failures === 0 ? 0 : 1);

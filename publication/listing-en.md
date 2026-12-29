@@ -16,15 +16,15 @@ The server answers, the home page loads, and yet nobody can order: an updated mo
 
 ### What the module does
 
-Pathly watches the path. Ping if it's up. Flow if a user can walk it. Chain if the services behind it hold.
+Pathly tests your site like a visitor and tells you when something breaks.
 
 - **Ping**: once connected, Pathly checks every 5 minutes that your shop answers. A Ping already created for the shop is attached, never duplicated.
-- **Flow prepared by Lumi**: Lumi, the Pathly assistant, recognises PrestaShop and prepares the Flow of your checkout: add a product to the cart, then go up to the payment page. Each proposed Flow is replayed before it is shown to you. You validate it in one click.
+- **Flow prepared by Pathly**: Pathly, the AI test agent, recognises PrestaShop and prepares the Flow of your checkout: add a product to the cart, then go up to the payment page. Each proposed Flow is replayed before it is shown to you. You validate it in one click.
 - **Replay after an update**: when PrestaShop or a module is updated, Pathly replays the Flow at once. Within minutes you know whether the update broke the checkout.
 - **Dashboard widget**: status of the Ping and the Flow, date and screenshot of the last failure, plan and quotas, link to Pathly.
 - **Availability badge** in the footer, linked to your public status page. Off by default.
 
-### Lumi does nothing behind your back
+### Pathly does nothing behind your back
 
 It never pays, never sends a form and only types test values. You validate each Flow before it is saved.
 
@@ -42,7 +42,7 @@ Each run of the Flow creates a test cart on the shop. It can trigger your abando
 
 ### Price
 
-The module is free. It connects to a Pathly account: the Solo plan is free, without a credit card. Paid plans give more Ping and Flow and shorter intervals (prices on pathlyhq.com).
+The module is free. It connects to a Pathly account: 50 Ping are free and the 14-day trial needs no card. Then each scenario costs 7, 19 or 49 EUR per month excluding VAT (prices in your Pathly account).
 
 ### Compatibility
 
@@ -63,13 +63,13 @@ No. It stops before payment and only types test values. It does create a test ca
 PrestaShop 9 and 8 tell the module through their update hooks, and the module also compares the installed versions. Pathly then replays the Flow. Two replays are at least 10 minutes apart.
 
 **Do my customers see anything?**
-Only if you turn the badge on: a small image in the footer, loaded from pathlyhq.com, that links to your status page.
+Only if you turn the badge on: a small image in the footer, loaded from the Pathly servers, that links to your status page.
 
 **What if I uninstall the module?**
 Its settings are deleted from the shop. Your Ping and Flow stay in your Pathly account, where you can delete them.
 
-**Does Lumi recognise every shop?**
-It recognises PrestaShop. If your theme is heavily customised and Lumi does not find the checkout, you can record the Flow yourself in Pathly, without code.
+**Does Pathly recognise every shop?**
+It recognises PrestaShop. If your theme is heavily customised and Pathly does not find the checkout, you can record the Flow yourself in Pathly, without code.
 
 ## Changelog
 
@@ -77,8 +77,13 @@ It recognises PrestaShop. If your theme is heavily customised and Lumi does not 
 
 - Connection with an API key, link to create a free account.
 - Ping of the shop created or attached automatically.
-- Checkout Flow prepared by Lumi, validated in one click.
+- Checkout Flow prepared by Pathly, validated in one click.
 - Flow replayed after an update of PrestaShop or of a module.
 - Dashboard widget: status, last failure with screenshot, plan and quotas.
 - Availability badge, off by default.
 - French, English, Spanish and German translations.
+
+### 1.0.1
+
+- Style sheet and script loaded through the back office controller.
+- User guide in English and French (PDF) in the docs folder of the module.

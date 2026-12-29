@@ -81,6 +81,15 @@ class SettingsAndLinksTest extends TestCase
         $this->assertSame('shop.example', Links::normalize('https://shop.example:443/'));
     }
 
+    public function testSiteHostKeepsWwwAndTheOddPort()
+    {
+        $this->assertSame('www.shop.example', Links::siteHost('https://WWW.Shop.example/fr/'));
+        $this->assertSame('shop.example', Links::siteHost('https://shop.example:443/'));
+        $this->assertSame('shop.example:8080', Links::siteHost('http://shop.example:8080/'));
+        $this->assertSame('', Links::siteHost('not a url'));
+        $this->assertSame('', Links::siteHost(null));
+    }
+
     public function testOnlyPathlyHttpsLinksAreTrusted()
     {
         $this->assertTrue(Links::isPathly('https://pathlyhq.com/status/x'));

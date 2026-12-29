@@ -29,7 +29,7 @@ if (!defined('_PS_VERSION_')) {
  */
 class PingService
 {
-    /** Five minutes: allowed by every Pathly plan, Solo included. */
+    /** Five minutes: allowed by every Pathly plan. */
     public const INTERVAL_SEC = 300;
 
     /** @var Client */
