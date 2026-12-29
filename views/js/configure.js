@@ -19,7 +19,7 @@
   }
   var seconds = parseInt(running.getAttribute('data-pathly-refresh'), 10) || 10;
   window.setTimeout(function () {
-    // A GET, so that the form that started Lumi is not sent again.
+    // A GET, so that the form that started the agent is not sent again.
     window.location.href = running.getAttribute('data-pathly-url');
   }, seconds * 1000);
 })();

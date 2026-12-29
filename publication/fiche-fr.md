@@ -16,15 +16,15 @@ Le serveur répond, la page d'accueil s'affiche, et pourtant plus personne ne pe
 
 ### Ce que fait le module
 
-Pathly watches the path. Ping if it's up. Flow if a user can walk it. Chain if the services behind it hold.
+Pathly tests your site like a visitor and tells you when something breaks.
 
 - **Ping** : dès la connexion, Pathly vérifie toutes les 5 minutes que votre boutique répond. Un Ping déjà créé pour la boutique est rattaché, sans doublon.
-- **Flow préparé par Lumi** : Lumi, l'assistant de Pathly, reconnaît PrestaShop et prépare le Flow de votre tunnel : ajouter un produit au panier, puis aller jusqu'à la page de paiement. Chaque Flow proposé est rejoué avant de vous être montré. Vous le validez en un clic.
+- **Flow préparé par Pathly** : Pathly, l'agent IA de test, reconnaît PrestaShop et prépare le Flow de votre tunnel : ajouter un produit au panier, puis aller jusqu'à la page de paiement. Chaque Flow proposé est rejoué avant de vous être montré. Vous le validez en un clic.
 - **Rejeu après une mise à jour** : quand PrestaShop ou un module est mis à jour, Pathly rejoue le Flow tout de suite. Vous savez dans les minutes qui suivent si la mise à jour a cassé le tunnel.
 - **Encart dans le tableau de bord** : état du Ping et du Flow, date et capture d'écran du dernier échec, offre et quotas, lien vers Pathly.
 - **Badge de disponibilité** en pied de page, relié à votre page de statut publique. Éteint par défaut.
 
-### Lumi ne fait rien à votre place
+### Pathly ne fait rien à votre place
 
 Il ne paie rien, n'envoie aucun formulaire et ne saisit que des valeurs de test. Vous validez chaque Flow avant son enregistrement.
 
@@ -42,7 +42,7 @@ Chaque exécution du Flow crée un panier de test sur la boutique. Il peut décl
 
 ### Prix
 
-Le module est gratuit. Il se connecte à un compte Pathly : l'offre Solo est gratuite et sans carte bancaire. Les offres payantes donnent plus de Ping et de Flow, et des fréquences plus courtes (tarifs sur pathlyhq.com).
+Le module est gratuit. Il se connecte à un compte Pathly : 50 Ping sont gratuits et l'essai de 14 jours est sans carte. Ensuite, chaque scénario coûte 7, 19 ou 49 € HT par mois (tarifs dans votre compte Pathly).
 
 ### Compatibilité
 
@@ -63,13 +63,13 @@ Non. Il s'arrête avant le paiement et ne saisit que des valeurs de test. Il cr�
 PrestaShop 9 et 8 préviennent le module par leurs hooks de mise à jour, et le module compare aussi les versions installées. Pathly rejoue alors le Flow. Deux rejeux sont espacés d'au moins 10 minutes.
 
 **Mes clients voient-ils quelque chose ?**
-Seulement si vous allumez le badge : une petite image en pied de page, chargée depuis pathlyhq.com, qui renvoie vers votre page de statut.
+Seulement si vous allumez le badge : une petite image en pied de page, chargée depuis les serveurs de Pathly, qui renvoie vers votre page de statut.
 
 **Et si je désinstalle le module ?**
 Ses réglages sont effacés de la boutique. Vos Ping et Flow restent dans votre compte Pathly, où vous pouvez les supprimer.
 
-**Lumi reconnaît-il toutes les boutiques ?**
-Il reconnaît PrestaShop. Si votre thème est très personnalisé et que Lumi ne trouve pas le tunnel, vous pouvez enregistrer le Flow vous-même dans Pathly, sans code.
+**Pathly reconnaît-il toutes les boutiques ?**
+Il reconnaît PrestaShop. Si votre thème est très personnalisé et que Pathly ne trouve pas le tunnel, vous pouvez enregistrer le Flow vous-même dans Pathly, sans code.
 
 ## Journal des changements
 
@@ -77,8 +77,13 @@ Il reconnaît PrestaShop. Si votre thème est très personnalisé et que Lumi ne
 
 - Connexion par clé d'API, lien de création de compte gratuit.
 - Ping de la boutique créé ou rattaché automatiquement.
-- Flow du tunnel préparé par Lumi, validé en un clic.
+- Flow du tunnel préparé par Pathly, validé en un clic.
 - Rejeu du Flow après la mise à jour de PrestaShop ou d'un module.
 - Encart du tableau de bord : état, dernier échec avec capture, offre et quotas.
 - Badge de disponibilité, éteint par défaut.
 - Traductions français, anglais, espagnol et allemand.
+
+### 1.0.1
+
+- Feuille de style et script chargés par le contrôleur du back-office.
+- Guide d'utilisation en anglais et en français (PDF) dans le dossier docs du module.

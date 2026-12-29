@@ -94,6 +94,29 @@ class Links
     }
 
     /**
+     * Domain of the shop as Pathly knows the site: lower case, "www." kept (the
+     * verification tag must be read on the very host that serves it), port kept
+     * when it is not 80 nor 443. Empty when the URL has no host.
+     *
+     * @param string|null $url
+     *
+     * @return string
+     */
+    public static function siteHost($url)
+    {
+        $parts = parse_url(trim((string) $url));
+        if (!is_array($parts) || !isset($parts['host'])) {
+            return '';
+        }
+        $host = strtolower($parts['host']);
+        if (isset($parts['port']) && !in_array((int) $parts['port'], [80, 443], true)) {
+            $host .= ':' . $parts['port'];
+        }
+
+        return $host;
+    }
+
+    /**
      * True only for an https URL on pathlyhq.com: badge links come from the API
      * and are checked again before being printed on the shop.
      *
