@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/Pathly-Monitoring/pathly-prestashop/compare/v1.1.0...v1.2.0) (2026-12-29)
+
+
+### Évolutions
+
+* module PrestaShop 1.1.0, preuve de propriété, signal de mise à jour, état de la boutique ([82bb61d](https://github.com/Pathly-Monitoring/pathly-prestashop/commit/82bb61de9d6bd45d32f8e3fca26e7560900af804))
+* module PrestaShop pathly 1.0.0 ([4fe65cb](https://github.com/Pathly-Monitoring/pathly-prestashop/commit/4fe65cb28ac43f2b2bfe59edc415560575c26230))
+
+
+### Corrections
+
+* le port compte pour retrouver le Ping et le Flow d'un site ([22babed](https://github.com/Pathly-Monitoring/pathly-prestashop/commit/22babed34a02a9192385169a5396b4b092f8befa))
+
 ## 1.1.0 (2026-12-22)
 
 

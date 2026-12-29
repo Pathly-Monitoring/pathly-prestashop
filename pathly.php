@@ -59,7 +59,7 @@ class Pathly extends Module
     {
         $this->name = 'pathly';
         $this->tab = 'administration';
-        $this->version = '1.1.0'; // x-release-please-version
+        $this->version = '1.2.0'; // x-release-please-version
         $this->author = 'Pathly';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '1.7.7.0', 'max' => _PS_VERSION_];
